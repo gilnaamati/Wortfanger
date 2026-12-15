@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wortfänger</title>
+<meta name="claude:search" content="A German vocabulary app for the phone. Take a photo of German text such as a sign, menu or letter, and it translates it and collects every word into a personal list ordered by how recently each word was seen and how well it is known. Words can be practised as flashcards or as multiple choice, including guessing der, die or das. Like a camera translator joined to a spaced-repetition flashcard app, styled after German road signs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1422);--ink:light-dark(#121519,#eef1f6);--mute:light-dark(#5a6372,#9ba5b6);--line:light-dark(#e2e5ea,#26324a);--card:light-dark(#f3f5f8,#162034);--blue:light-dark(#1b4e9b,#24508f);--acc:light-dark(#1b4e9b,#8fb3ff);--yel:#f5c400;--der:light-dark(#1f5fd6,#7fa8ff);--die:light-dark(#c92a5a,#ff86a8);--das:light-dark(#23883b,#72d68d);--bad:light-dark(#c62828,#ff8a80);--good:light-dark(#1e7d34,#7ddc93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body.lock{overflow:hidden}
+h1,h2,h3,.lem,.qw,.stats b{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+[hidden]{display:none!important}
+.view{max-width:640px;margin:0 auto;padding:16px 16px 112px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+.btn.pri{background:var(--yel);color:#111;border-color:#d4a800;font-size:18px;min-height:56px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.link{color:var(--acc);font-weight:600;padding:0 8px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:4px solid var(--yel)}
+.top h1{font-size:28px}
+.top p{margin:0 0 0 auto;font-size:15px;opacity:.9}
+</style>
+<h1>Wortfänger</h1><p id="hdrCount"></p>
+</header>
+
+<main>
+<section id="v-scan" class="view">
+<style>
+.sign{display:block;width:min(100%,440px);margin:6px auto 10px}
+.lead{font-size:17px;color:var(--mute);margin:0 auto 16px;text-align:center;max-width:30em}
+.big{display:flex;gap:10px;flex-wrap:wrap}
+.big .pri{flex:1 1 200px}.big .sec{flex:1 1 140px;min-height:56px}
+.file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.note{background:var(--card);border-radius:12px;padding:10px 14px;font-size:15px;margin:12px 0}
+.status{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:var(--card);border-radius:12px;margin:14px 0}
+.status span:nth-child(2){flex:1}
+.shot{display:block;max-width:100%;max-height:240px;margin:14px auto 4px;border-radius:12px;border:1px solid var(--line)}
+.sum{font-size:15px;color:var(--mute);margin:12px 0 4px}
+.sum b{color:var(--ink)}
+.sent{padding:12px 0;border-top:1px solid var(--line)}
+.chips{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:4px 12px;border-radius:10px;font-size:18px;font-weight:500;border:2px solid transparent;background:var(--card)}
+.c-new{background:var(--yel);color:#111;border-color:#d4a800}
+.c-have{border-color:var(--acc)}
+.c-offer{border:2px dashed var(--mute)}
+.c-skip{color:var(--mute);background:none;border-color:var(--line)}
+.en{margin:8px 0 0;color:var(--mute);font-size:15px}
+.typer,.togs{margin-top:18px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.typer textarea{width:100%;min-height:100px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;margin-bottom:8px}
+.typer .pri{width:100%}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:600}
+.tog small{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(20px)}
+</style>
+<div id="signWrap">
+<svg class="sign" viewBox="0 0 440 190" role="img" aria-label="A yellow German town sign that reads Wortfänger">
+<rect x="4" y="4" width="432" height="182" rx="18" fill="#f5c400" stroke="#3a3000" stroke-width="2"/>
+<rect x="17" y="17" width="406" height="156" rx="10" fill="none" stroke="#111" stroke-width="7"/>
+<text x="220" y="104" text-anchor="middle" font-family="'Barlow Semi Condensed',Barlow,sans-serif" font-weight="700" font-size="70" fill="#111">Wortfänger</text>
+<text x="220" y="146" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="600" font-size="22" fill="#111">Foto · Wörter · Quiz</text>
+</svg>
+<p class="lead">Photograph German text — a sign, a menu, a letter. You get the translation, and every word lands in your list.</p>
+</div>
+<div class="big" id="photoBtns">
+<label class="btn pri" for="camIn">Take a photo</label>
+<label class="btn sec" for="picIn">From your photos</label>
+</div>
+<input id="camIn" class="file" type="file" accept="image/*" capture="environment">
+<input id="picIn" class="file" type="file" accept="image/*">
+<p id="scanNote" class="note" hidden></p>
+<div id="scanStatus" class="status" hidden><span class="spin"></span><span id="scanMsg">Reading…</span><button class="link" id="scanStop">Stop</button></div>
+<div id="scanOut"></div>
+<details class="typer" id="typer"><summary>Or type or paste German text</summary>
+<form id="typeF"><textarea id="typeT" lang="de" placeholder="z. B. Bitte nicht rauchen" aria-label="German text"></textarea><button class="btn pri" type="submit">Translate and collect</button></form>
+</details>
+<div class="togs">
+<label class="tog"><span>Collect all<small>Every new word goes straight into your list</small></span><input type="checkbox" class="sw" id="optAll"></label>
+<label class="tog"><span>Skip basic words<small>Leave out der, und, ist and other words you already know</small></span><input type="checkbox" class="sw" id="optBasic"></label>
+</div>
+</section>
+
+<section id="v-words" class="view" hidden>
+<style>
+.wbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.wbar input{flex:1 1 220px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:6px 14px;border:1px solid var(--line);background:var(--bg);font-weight:600;border-radius:999px}
+.seg button span{opacity:.7;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;width:100%;text-align:start;padding:10px 4px;border-radius:0;border-bottom:1px solid var(--line)}
+.rw{display:flex;align-items:baseline;gap:7px}
+.lem{font-size:23px;font-weight:700}
+.art{font-weight:600;font-size:16px}
+.a-der{color:var(--der)}.a-die{color:var(--die)}.a-das{color:var(--das)}
+.mean{grid-column:1;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pips{grid-column:2;grid-row:1/3;display:flex;gap:3px}
+.pips i{width:8px;height:22px;border-radius:2px;background:var(--line)}
+.pips i.on{background:var(--acc)}
+.due{width:9px;height:9px;border-radius:50%;background:var(--yel);align-self:center;flex:none}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.wfoot{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+.wfoot .btn{flex:1 1 200px}
+.wfoot p{flex-basis:100%;margin:6px 0 0}
+</style>
+<div class="wbar"><input type="search" id="q" placeholder="Search German or English" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search words"><select id="sort" aria-label="Order"><option value="prio">Recent and weak first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></div>
+<div class="seg" id="filt"><button data-f="learn">Learning <span></span></button><button data-f="known">Known <span></span></button><button data-f="all">All <span></span></button></div>
+<ol class="list" id="list"></ol>
+<p id="wEmpty" class="empty" hidden></p>
+<div class="wfoot"><button class="btn" id="addBtn">Add a word by hand</button><button class="btn" id="csvBtn">Copy words as CSV</button><p id="storeNote" class="muted small"></p></div>
+</section>
+
+<section id="v-quiz" class="view" hidden>
+<style>
+.qh{font-size:44px;margin:4px 0 6px}
+.modes{flex-direction:column;margin:14px 0}
+.modes button{border-radius:14px;text-align:start;padding:12px 16px;display:block}
+.modes small{display:block;font-weight:400;font-size:14px;opacity:.8}
+.sizes{align-items:center;margin-bottom:18px}
+#qGo{width:100%}
+.how{margin-top:18px;font-size:15px}
+.how ul{padding-left:1.2em;margin:0}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog span{display:block;height:100%;background:var(--yel)}
+.pc{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:14px;margin:4px 0 8px}
+.card{background:var(--blue);color:#fff;border-radius:20px;padding:26px 20px;min-height:44vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 7px var(--blue),inset 0 0 0 10px #fff}
+.card.mc{min-height:24vh;cursor:default}
+.card .kick{color:#fffc}
+.qw{font-size:clamp(42px,12vw,66px);overflow-wrap:anywhere}
+.card .means{margin:0;padding:0;list-style:none;font-size:21px}
+.card .means li+li{font-size:17px;opacity:.85}
+.bigart{background:#fff;border-radius:12px;padding:0 20px;font:700 44px/1.3 "Barlow Semi Condensed",sans-serif;margin:4px 0 0}
+.bigart.a-der{color:#1f5fd6}.bigart.a-die{color:#c92a5a}.bigart.a-das{color:#23883b}
+.card .pl{margin:0;color:#fffd}
+.tap{margin:8px 0 0;color:#fffb;font-size:15px}
+.hintctx{margin-top:8px;color:var(--mute)}
+.hintctx p{margin:0 0 8px;color:var(--ink)}
+.grade{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.grade button{min-height:58px;font-weight:700;font-size:16px;border:2px solid var(--line)}
+.g-miss{border-color:var(--bad)!important;color:var(--bad)}
+.g-ok{background:var(--good);border-color:var(--good)!important;color:var(--bg)}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;align-items:center;text-align:start;padding:10px 16px;border:2px solid var(--line);background:var(--bg);font-size:18px;font-weight:500;min-height:56px}
+.opt.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 15%,var(--bg))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--bg))}
+.od{color:var(--mute);font-size:15px}
+.artq p{font-weight:600;margin:16px 0 6px}
+.arts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ab{border:2px solid currentColor;font:700 24px "Barlow Semi Condensed",sans-serif;min-height:58px;background:var(--bg)}
+.ab.right{background:color-mix(in srgb,currentColor 18%,var(--bg));box-shadow:0 0 0 3px var(--good)}
+.ab.bad{opacity:.45;text-decoration:line-through}
+.next{width:100%;margin-top:14px}
+.prep{display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 0;text-align:center}
+.resh{font-size:46px;margin:4px 0 14px}
+.stats{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px}
+.stats p{margin:0;color:var(--mute)}.stats b{font-size:32px;display:block;color:var(--ink)}
+.res h3{font-size:22px;margin:10px 0 0}
+.res .big{margin-top:18px}
+</style>
+<div id="qSetup">
+<h2 class="qh">Quiz</h2>
+<p id="qStats" class="muted"></p>
+<div class="seg modes" id="qMode"><button data-m="flash">Flashcards<small>Tap once for the meaning, again for der, die or das</small></button><button data-m="mc">Multiple choice<small>Pick from 5 meanings, then the article</small></button></div>
+<div class="seg sizes" id="qSize"><span class="muted">Words per round</span><button data-n="10">10</button><button data-n="20">20</button><button data-n="50">50</button></div>
+<button class="btn pri" id="qGo">Start</button>
+<details class="how"><summary>How ranks move</summary><ul>
+<li>A new word starts at 1. At 5 it counts as known: hidden from the list and quizzes, with a check-up after two months.</li>
+<li>The list puts low-ranked, recently seen words first. Seeing a word again in a photo counts as recent.</li>
+<li>Flashcards: knew it, or both meaning and article right, is +1. Meaning only keeps the rank. Didn’t know is −2.</li>
+<li>Multiple choice is easier, so it takes two right in a row (meaning and article) for +1. A wrong meaning is −1.</li>
+<li>Words come back after: rank 1 in 10 minutes, 2 in a day, 3 in 3 days, 4 in a week. Due words are quizzed first.</li>
+<li>Wrong choices you pick are remembered and come back as options for each other.</li>
+</ul></details>
+</div>
+<div id="qRun" hidden></div>
+</section>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:14px;font-weight:600;color:var(--mute);min-height:60px}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs [aria-current=page]{color:var(--acc)}
+.tabs b{background:var(--yel);color:#111;border-radius:999px;padding:0 6px;font-size:13px;margin-left:3px}
+.tabs b:empty{display:none}
+</style>
+<button data-v="scan"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Scan</span></button>
+<button data-v="words"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Words<b id="tWords"></b></span></button>
+<button data-v="quiz"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Quiz<b id="tDue"></b></span></button>
+</nav>
+
+<div id="sheet" class="sheet" hidden>
+<style>
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg{position:absolute;inset:0;background:#000a}
+.sheet-in{position:relative;background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(28px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.x{position:absolute;top:8px;right:8px;width:44px;font-size:30px;line-height:1}
+.kick{margin:0;color:var(--mute);font-size:14px;font-weight:600}
+.wh{font-size:42px;margin:4px 44px 6px 0;overflow-wrap:anywhere}
+.wh .art{font-size:30px}
+.pl{margin:0 0 6px;color:var(--mute)}
+.means{margin:8px 0;padding-left:1.3em;font-size:19px}
+.ctx{margin:10px 0;padding:10px 14px;background:var(--card);border-radius:12px;border-left:4px solid var(--yel)}
+.ctx span{display:block}.ctx .en{margin-top:2px}
+.meta{font-size:14px;color:var(--mute)}
+.rh{font-size:20px;margin:16px 0 8px}
+.rpick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rpick button{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border:1px solid var(--line);font-size:13px}
+.rpick b{font-size:22px;line-height:1.1}
+.rpick [aria-checked=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.hint{font-size:14px;color:var(--mute)}
+.sheet .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.danger{color:var(--bad)}
+.sheet form label{display:block;font-weight:600;margin:12px 0}
+.sheet form input,.sheet form select{display:block;width:100%;margin-top:4px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+.sheet form .pri{width:100%;margin-top:8px}
+</style>
+<div class="sheet-bg" data-close></div>
+<div class="sheet-in" role="dialog" aria-modal="true" aria-labelledby="shT"><div id="sheetBody"></div></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<style>
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,MIN=6e4;
+const INTERVAL=[0,10*MIN,DAY,3*DAY,7*DAY,60*DAY];
+const RANKS=['','New','Seen','Familiar','Almost','Known'];
+const ARTS=['der','die','das'];
+const POS=['noun','verb','adj','adv','prep','pron','art','conj','num','name','other'];
+const POSNAME={noun:'noun',verb:'verb',adj:'adjective',adv:'adverb',prep:'preposition',pron:'pronoun',art:'article',conj:'conjunction',num:'number',name:'name',other:'word'};
+const COMMON=[['der Tisch','table'],['die Tür','door'],['das Haus','house'],['der Weg','way'],['die Zeit','time'],['das Jahr','year'],['der Tag','day'],['die Stadt','city'],['das Auto','car'],['der Zug','train'],['die Straße','street'],['das Wasser','water'],['der Baum','tree'],['die Arbeit','work'],['das Geld','money'],['der Schlüssel','key'],['die Woche','week'],['das Fenster','window'],['gehen','to go'],['kommen','to come'],['machen','to make'],['sagen','to say'],['nehmen','to take'],['geben','to give'],['finden','to find'],['bleiben','to stay'],['laufen','to run'],['stehen','to stand'],['kaufen','to buy'],['warten','to wait'],['schnell','fast'],['klein','small'],['groß','big'],['alt','old'],['neu','new'],['leicht','easy'],['schwer','heavy'],['früh','early'],['spät','late'],['offen','open'],['voll','full'],['leer','empty'],['billig','cheap']];
+
+const LS={get(k,d){try{const v=localStorage.getItem('wf.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('wf.'+k,JSON.stringify(v))}catch{}}};
+const S=Object.assign({collectAll:true,skipBasic:true,mode:'flash',size:10,sort:'prio',filter:'learn',view:'scan'},LS.get('settings',{}));
+const saveS=()=>LS.set('settings',S);
+
+/* ---------- helpers ---------- */
+const isNoun=w=>w&&w.pos==='noun'&&ARTS.includes(w.article);
+const gloss=w=>(w.meanings&&w.meanings[0])||'?';
+const dispDe=w=>(isNoun(w)?w.article+' ':'')+w.lemma;
+const fmtDate=t=>t?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const fold=s=>String(s||'').toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss');
+const normG=s=>String(s||'').toLowerCase().replace(/^to /,'').replace(/[^\p{L}\p{N} ]/gu,'').trim();
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function prio(w,now){const days=Math.max(0,(now-(w.last||w.first||now))/DAY);return (5-(w.rank||1))*2+4*Math.pow(.5,days/7)+((w.due||0)<=now&&w.rank<5?1:0)}
+function wid(lemma,article){
+  const base=fold(lemma).normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'w';
+  let h=5381;for(const ch of String(lemma).toLowerCase()+'|'+(article||''))h=((h*33)^ch.codePointAt(0))>>>0;
+  return base+'.'+h.toString(36);
+}
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+/* Kölner Phonetik: German sound code, so Bahn/Bank or Rat/Rad score as alike */
+function kp(s){
+  s=String(s||'').toUpperCase().replace(/Ä/g,'A').replace(/Ö/g,'O').replace(/Ü/g,'U').replace(/ß/g,'S').replace(/[^A-Z]/g,'');
+  let out='';
+  for(let i=0;i<s.length;i++){
+    const c=s[i],p=s[i-1]||'',n=s[i+1]||'';let d='';
+    if('AEIJOUY'.includes(c))d='0';
+    else if(c==='H')d='';
+    else if(c==='B')d='1';
+    else if(c==='P')d=n==='H'?'3':'1';
+    else if(c==='D'||c==='T')d=n&&'CSZ'.includes(n)?'8':'2';
+    else if('FVW'.includes(c))d='3';
+    else if('GKQ'.includes(c))d='4';
+    else if(c==='C'){if(i===0)d=n&&'AHKLOQRUX'.includes(n)?'4':'8';else d=p&&'SZ'.includes(p)?'8':(n&&'AHKOQUX'.includes(n)?'4':'8')}
+    else if(c==='X')d=p&&'CKQ'.includes(p)?'8':'48';
+    else if(c==='L')d='5';
+    else if('MN'.includes(c))d='6';
+    else if(c==='R')d='7';
+    else if('SZ'.includes(c))d='8';
+    out+=d;
+  }
+  let r='';for(const ch of out)if(ch!==r[r.length-1])r+=ch;
+  return r?r[0]+r.slice(1).replace(/0/g,''):'';
+}
+function sim(a,b,samePos){
+  const x=fold(a),y=fold(b);if(!x||!y)return 0;
+  let s=4*(1-lev(x,y)/Math.max(x.length,y.length));
+  const ka=kp(a),kb=kp(b);
+  if(ka&&ka===kb)s+=4;else if(ka.length>2&&ka.slice(0,3)===kb.slice(0,3))s+=1.5;
+  if(samePos)s+=2;if(x[0]===y[0])s+=.5;
+  return s;
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3400)}
+
+/* ---------- word store: Claude account (db), else this device ---------- */
+const W=new Map();
+for(const w of LS.get('words',[]))if(w&&w.id)W.set(w.id,w);
+let mode='loading',waiting=false,col=null,cacheT=0;
+const cacheSoon=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>LS.set('words',[...W.values()]),400)};
+const latest=new Map(),busy=new Set();
+function flush(id){
+  if(mode!=='db'||busy.has(id)||!latest.has(id))return;
+  const b=latest.get(id);latest.delete(id);busy.add(id);
+  const ref=col.doc(id);
+  const run=again=>(b===null?ref.delete():ref.set(b)).catch(e=>{
+    if(e&&e.code==='unavailable'&&again)return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>run(false));
+    toast(e&&e.code==='quota_exceeded'?'Your word store is full. Remove some words to add more.':'A change couldn’t be saved to your account. It stays on this phone for now.');
+  });
+  run(true).finally(()=>{busy.delete(id);flush(id)});
+}
+function put(w){
+  const x={...w,upd:Date.now()};
+  if(mode==='db')delete x._local;else x._local=true;
+  W.set(x.id,x);cacheSoon();
+  if(mode==='db'){const b={...x};delete b.id;latest.set(x.id,b);flush(x.id)}
+  refresh();
+}
+function del(id){W.delete(id);cacheSoon();if(mode==='db'){latest.set(id,null);flush(id)}refresh()}
+async function initStore(){
+  const C=window.claude;
+  if(!C){mode='local';refresh();return}
+  const t=setTimeout(()=>{if(mode==='loading'){mode='local';waiting=true;refresh()}},10000);
+  let db=null,user=null,uid=null;
+  try{[db,user]=await Promise.all([C.use('db'),C.use('user')])}catch{}
+  try{uid=user?await user.id():null}catch{}
+  if(!db||!uid){clearTimeout(t);mode='local';waiting=false;refresh();return}
+  try{col=db.doc('data/users/'+uid+'/app').collection('words')}catch{clearTimeout(t);mode='local';refresh();return}
+  col.onSnapshot(snap=>{
+    const definitive=!snap.metadata.fromCache;
+    if(mode!=='db'){
+      if(!definitive)return;
+      clearTimeout(t);
+      const remote=new Map(snap.docs.map(d=>[d.id,d.data()]));
+      const mine=[...W.values()].filter(w=>w._local&&(!remote.has(w.id)||(remote.get(w.id).upd||0)<(w.upd||0)));
+      mode='db';waiting=false;
+      W.clear();for(const d of snap.docs)W.set(d.id,{...d.data(),id:d.id});
+      for(const w of mine){const x={...w};delete x._local;put(x)}
+    }else{
+      W.clear();for(const d of snap.docs)W.set(d.id,{...d.data(),id:d.id});
+    }
+    cacheSoon();refresh();
+  },()=>{
+    clearTimeout(t);
+    if(mode==='db')toast('Lost the link to your saved words. Changes stay on this phone until you reopen.');
+    mode='local';waiting=false;refresh();
+  });
+}
+
+/* ---------- views ---------- */
+function go(v){
+  for(const s of ['scan','words','quiz'])$('#v-'+s).hidden=s!==v;
+  for(const b of $$('.tabs button'))b.setAttribute('aria-current',b.dataset.v===v?'page':'false');
+  S.view=v;saveS();window.scrollTo(0,0);
+}
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+
+let rq=0;
+function refresh(){
+  if(rq)return;
+  rq=requestAnimationFrame(()=>{
+    rq=0;const now=Date.now(),all=[...W.values()];
+    const learn=all.filter(w=>w.rank<5).length,due=all.filter(w=>(w.due||0)<=now).length;
+    $('#hdrCount').textContent=all.length?all.length+(all.length>1?' words':' word'):'';
+    $('#tWords').textContent=learn||'';$('#tDue').textContent=due||'';
+    renderWords();if(!Q)renderSetup();if(cur)renderScan();
+    $('#storeNote').textContent=mode==='db'?'Saved to your Claude account, so the list follows you to any device.':mode==='loading'?'Loading your saved words…':waiting?'Can’t reach your saved words yet. Showing the copy on this phone.':'Saved on this phone only.';
+  });
+}
+setInterval(refresh,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+
+/* ---------- sheet ---------- */
+let sheetAct=null;
+function sheet(html,act){$('#sheetBody').innerHTML='<button class="x" data-close aria-label="Close">×</button>'+html;sheetAct=act||null;$('#sheet').hidden=false;document.body.classList.add('lock');$('.sheet-in').scrollTop=0}
+function closeSheet(){$('#sheet').hidden=true;document.body.classList.remove('lock');sheetAct=null}
+$('#sheet').addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeSheet();return}const b=e.target.closest('button');if(b&&sheetAct)sheetAct(b)});
+$('#sheet').addEventListener('submit',e=>{e.preventDefault();if(sheetAct)sheetAct(e.target)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
+
+function wordHead(w){
+  return `<h2 id="shT" class="wh" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span> `:''}${esc(w.lemma)}</h2>${w.plural?`<p class="pl">Plural: ${esc(w.plural)}</p>`:''}<ol class="means">${(w.meanings||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`;
+}
+function ctxHtml(c){return c&&c.de?`<blockquote class="ctx"><span lang="de">${esc(c.de)}</span>${c.en?`<span class="en">${esc(c.en)}</span>`:''}</blockquote>`:''}
+function openWord(id){
+  const w=W.get(id);if(!w){closeSheet();return}
+  const a=(w.artHit||0)+(w.artMiss||0);
+  sheet(`<p class="kick">${esc(POSNAME[w.pos]||'word')} · seen ${w.seen||1}×</p>${wordHead(w)}${(w.ctxs||[]).map(ctxHtml).join('')}
+<p class="meta">${w.forms&&w.forms.length?'Seen as '+w.forms.map(esc).join(', ')+' · ':''}first seen ${fmtDate(w.first)}${isNoun(w)&&a?` · article right ${w.artHit||0} of ${a}`:''}</p>
+<h3 class="rh">How well do you know it?</h3>
+<div class="rpick" role="radiogroup" aria-label="Rank">${[1,2,3,4,5].map(i=>`<button role="radio" aria-checked="${(w.rank||1)===i}" data-r="${i}"><b>${i}</b><span>${RANKS[i]}</span></button>`).join('')}</div>
+<p class="hint">5 hides it from the list and quizzes. It comes back for a check after two months.</p>
+<div class="acts"><button class="btn danger" id="delW">Remove word</button></div>`,b=>{
+    if(b.dataset.r){const r=+b.dataset.r,now=Date.now();put({...W.get(id),rank:r,streak:0,due:now+INTERVAL[r]});openWord(id);return}
+    if(b.id==='delW'){if(b.dataset.sure){del(id);closeSheet();toast('Removed '+w.lemma)}else{b.dataset.sure='1';b.textContent='Tap again to remove'}}
+  });
+}
+function openPreview(x){
+  sheet(`<p class="kick">${esc(POSNAME[x.pos]||'word')} · not in your list</p>${wordHead(x)}${ctxHtml(x.ctx)}<div class="acts"><button class="btn pri" id="addW">Add to my words</button></div>`,b=>{
+    if(b.id==='addW'){if(!W.has(x.id))put(fresh(x,x.ctx||{},Date.now()));openWord(x.id)}
+  });
+}
+function openAdd(){
+  sheet(`<h2 id="shT" class="wh">Add a word</h2><form><label>German word<input name="lemma" required lang="de" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Article<select name="art"><option value="">None, not a noun</option><option>der</option><option>die</option><option>das</option></select></label><label>Meaning<input name="mean" required autocomplete="off"></label><label>Plural (optional)<input name="pl" lang="de" autocomplete="off" placeholder="die …"></label><button class="btn pri">Add</button></form>`,f=>{
+    if(f.tagName!=='FORM')return;
+    const lemma=f.lemma.value.trim(),art=f.art.value,mean=f.mean.value.trim();if(!lemma||!mean)return;
+    const x={lemma,article:art,pos:art?'noun':'other',plural:f.pl.value.trim(),meanings:mean.split(/[;,]/).map(s=>s.trim()).filter(Boolean).slice(0,3),form:lemma};
+    x.id=wid(lemma,art);
+    if(W.has(x.id)){toast('Already in your list');openWord(x.id);return}
+    put(fresh(x,{},Date.now()));openWord(x.id);
+  });
+  setTimeout(()=>{const i=$('#sheetBody input');if(i)i.focus()},50);
+}
+
+/* ---------- scan ---------- */
+let sample=null,sampleState='wait',imgOK=false,ctl=null,cur=LS.get('scan',null),curImg=null;
+const PROMPT=`You read German text for an English-speaking learner of German.
+1. Find all German text (signs, labels, menus, pages, screens) and split it into sentences or short phrases, in reading order.
+2. Translate each one into natural English.
+3. For every word of each sentence, give dictionary information.
+
+Reply with only JSON in this shape:
+{"sentences":[{"de":"Bitte nicht rauchen","en":"Please do not smoke","words":[{"form":"Bitte","lemma":"bitte","pos":"adv","article":"","plural":"","meanings":["please"],"basic":true},{"form":"rauchen","lemma":"rauchen","pos":"verb","article":"","plural":"","meanings":["to smoke"],"basic":false}]}]}
+
+Rules:
+- form: the word exactly as written. lemma: its dictionary form (infinitive for verbs, nominative singular for nouns with normal capitalisation, base form for adjectives). For a separable verb split in the sentence (as in "fängt ... an"), give the full infinitive ("anfangen") as lemma on the main part and leave out the separated prefix.
+- pos: one of noun, verb, adj, adv, prep, pron, art, conj, num, name, other. People, places and brands are name.
+- article: "der", "die" or "das" for nouns, by grammatical gender; "" for plural-only nouns and for everything that is not a noun.
+- plural: for nouns, the plural with "die" (e.g. "die Bahnhöfe"); otherwise "".
+- meanings: 1 to 3 short English glosses, the sense used here first. Verbs start with "to".
+- basic: true only for very common function words a beginner already knows: articles, personal pronouns, forms of sein, haben and werden, and words like und, oder, aber, in, mit, von, zu, nicht, ja, nein, auch, sehr, bitte. Otherwise false.
+- Keep every word in the order it appears, including repeats. Skip punctuation, pure numbers and text that is not German.
+- If there is no German text, reply {"sentences":[]}.`;
+
+function scanAvail(){
+  const m=$('#scanNote');
+  if(sampleState==='none'){m.hidden=false;m.textContent='Reading photos needs Claude. Open this page in the Claude app or on claude.ai while signed in. You can still add words by hand under Words.';$('#photoBtns').hidden=true}
+  else if(sampleState==='ok'&&!imgOK){m.hidden=false;m.textContent='Photos can’t be sent from this view. Type or paste the text below instead.';$('#photoBtns').hidden=true;$('#typer').open=true}
+  else{m.hidden=true;$('#photoBtns').hidden=false}
+}
+(async()=>{
+  const C=window.claude;
+  if(!C){sampleState='none';scanAvail();return}
+  try{sample=await C.use('sample')}catch{}
+  if(!sample){sampleState='none';scanAvail();return}
+  const lim=await sample.limits().catch(()=>null);
+  imgOK=!!(lim&&lim.images);sampleState='ok';
+  if(imgOK&&lim.images.mediaTypes&&lim.images.mediaTypes.length){const acc=lim.images.mediaTypes.join(',');$('#camIn').accept=acc;$('#picIn').accept=acc}
+  scanAvail();
+})();
+
+function setStatus(msg){$('#scanStatus').hidden=!msg;if(msg)$('#scanMsg').textContent=msg}
+function errMsg(e){
+  switch(e&&e.code){
+    case 'not_granted':case 'sampling_disabled':case 'not_declared':case 'capability_disabled':return 'This page wasn’t allowed to use Claude, so it can’t read text.';
+    case 'rate_limited':return e.reason==='usage_limit'?'You’ve reached your Claude usage limit. Try again later.':'Too many requests at once. Wait a moment and try again.';
+    case 'image_rejected':return 'That photo couldn’t be read. Try another one.';
+    case 'images_unavailable':return 'Photos can’t be sent from this view. Type the text instead.';
+    case 'invalid_json':case 'empty_completion':return 'The reading came back garbled. Try again.';
+    case 'refused':return 'Claude declined to read this one.';
+    case 'session_expired':return 'Please sign in to Claude again.';
+    case 'prompt_too_large':return 'That’s too much text at once. Try a shorter piece.';
+    default:return 'Something went wrong while reading. Try again.';
+  }
+}
+async function runScan(src){
+  if(sampleState!=='ok'){toast(sampleState==='wait'?'Still connecting to Claude. Try again in a moment.':'Reading needs Claude, which isn’t available here.');return}
+  if(ctl)ctl.abort();
+  const c=ctl=new AbortController();
+  if(curImg)URL.revokeObjectURL(curImg);
+  curImg=src.file?URL.createObjectURL(src.file):null;
+  setStatus(src.file?'Reading the photo…':'Reading the text…');
+  const opts={signal:c.signal,onText:({text})=>{const n=(text.match(/"form"/g)||[]).length;if(n)setStatus(`Reading… ${n} word${n>1?'s':''} so far`)}};
+  if(src.file)opts.images=[src.file];
+  const input=PROMPT+(src.text?`\n\nThe text to read:\n"""\n${src.text.slice(0,8000)}\n"""`:'\n\nRead the German text in the attached photo, taken with a phone camera.');
+  try{
+    const r=await sample.json(input,opts);
+    if(c!==ctl)return;
+    ctl=null;setStatus(null);applyScan(r);
+    if(src.text)$('#typeT').value='';
+  }catch(e){
+    if(c!==ctl)return;
+    ctl=null;setStatus(null);
+    if(e&&e.code!=='cancelled')toast(errMsg(e));
+  }
+}
+$('#scanStop').addEventListener('click',()=>{if(ctl)ctl.abort()});
+for(const id of ['camIn','picIn'])$('#'+id).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)runScan({file:f})});
+$('#typeF').addEventListener('submit',e=>{e.preventDefault();const t=$('#typeT').value.trim();if(t)runScan({text:t})});
+
+function clean(x){
+  if(!x||typeof x!=='object')return null;
+  const lemma=String(x.lemma||x.form||'').trim().slice(0,60);if(!lemma)return null;
+  let pos=String(x.pos||'other').toLowerCase();if(!POS.includes(pos))pos='other';
+  let article=String(x.article||'').toLowerCase().trim();if(!ARTS.includes(article)||pos!=='noun')article='';
+  const meanings=(Array.isArray(x.meanings)?x.meanings:[x.meanings]).map(m=>String(m||'').trim().slice(0,80)).filter(Boolean).slice(0,3);
+  if(!meanings.length)return null;
+  return {form:String(x.form||lemma).trim().slice(0,60),lemma,pos,article,plural:pos==='noun'?String(x.plural||'').trim().slice(0,60):'',meanings,basic:!!x.basic};
+}
+function fresh(x,ctx,now){
+  return {id:x.id,lemma:x.lemma,pos:x.pos,article:x.article||'',plural:x.plural||'',meanings:x.meanings,forms:x.form?[x.form]:[],ctxs:ctx&&ctx.de?[ctx]:[],rank:1,seen:1,first:now,last:now,rev:0,due:now,streak:0,artHit:0,artMiss:0,hits:0,misses:0,conf:[],cfs:null};
+}
+function bump(w,x,ctx,now){
+  const y={...w,seen:(w.seen||1)+1,last:now};
+  if(x.form&&!(y.forms||[]).includes(x.form))y.forms=[x.form,...(y.forms||[])].slice(0,6);
+  if(ctx.de&&!(y.ctxs||[]).some(c=>c.de===ctx.de))y.ctxs=[ctx,...(y.ctxs||[])].slice(0,3);
+  return y;
+}
+function applyScan(r){
+  const now=Date.now(),done=new Set(),scan={at:now,sents:[],newIds:[],sum:{nNew:0,nHave:0,nSkip:0,nOffer:0}};
+  for(const s of (r&&Array.isArray(r.sentences)?r.sentences:[]).slice(0,80)){
+    const ctx={de:String((s&&s.de)||'').trim().slice(0,400),en:String((s&&s.en)||'').trim().slice(0,400)};
+    const words=[];
+    for(const raw of (s&&Array.isArray(s.words)?s.words:[]).slice(0,80)){
+      const x=clean(raw);if(!x)continue;
+      x.id=wid(x.lemma,x.article);x.ctx=ctx;
+      if(!done.has(x.id)){
+        done.add(x.id);
+        const have=W.get(x.id);
+        if(have){put(bump(have,x,ctx,now));scan.sum.nHave++;x.st='have'}
+        else if(x.pos==='name'||x.pos==='num'||(x.basic&&S.skipBasic)){x.st='skip';scan.sum.nSkip++}
+        else if(S.collectAll){put(fresh(x,ctx,now));scan.newIds.push(x.id);scan.sum.nNew++;x.st='new'}
+        else{x.st='offer';scan.sum.nOffer++}
+      }else x.st=W.has(x.id)?'have':x.st||'offer';
+      words.push(x);
+    }
+    if(ctx.de||words.length)scan.sents.push({...ctx,words});
+  }
+  cur=scan;LS.set('scan',scan);renderScan();
+  if(!scan.sents.length)toast('No German text found.');
+}
+function chipState(x){return W.has(x.id)?(cur.newIds.includes(x.id)?'new':'have'):(x.st==='skip'?'skip':'offer')}
+function renderScan(){
+  const o=$('#scanOut');$('#signWrap').hidden=!!cur;
+  if(!cur){o.innerHTML='';return}
+  const {nNew,nHave,nSkip,nOffer}=cur.sum,parts=[];
+  if(nNew)parts.push(`<b>${nNew} new</b> word${nNew>1?'s':''} collected (yellow)`);
+  if(nHave)parts.push(`${nHave} already in your list`);
+  if(nOffer)parts.push(`${nOffer} not collected (dashed; tap to add)`);
+  if(nSkip)parts.push(`${nSkip} basic or name${nSkip>1?'s':''} skipped (grey)`);
+  o.innerHTML=(curImg?`<img class="shot" src="${esc(curImg)}" alt="Your photo">`:'')+
+    `<p class="sum">${parts.join(' · ')||'No German text found.'}</p>`+
+    cur.sents.map((s,si)=>`<div class="sent"><p class="chips" lang="de">${s.words.map((x,wi)=>`<button class="chip c-${chipState(x)}" data-s="${si}" data-w="${wi}">${esc(x.form)}</button>`).join('')}</p>${s.en?`<p class="en">${esc(s.en)}</p>`:''}</div>`).join('')+
+    `<div class="big" style="margin-top:12px">${cur.newIds.some(id=>W.has(id))?'<button class="btn sec" id="undoScan">Undo collecting</button>':''}<button class="btn sec" id="clearScan">Clear</button></div>`;
+}
+$('#scanOut').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='clearScan'){cur=null;LS.set('scan',null);if(curImg){URL.revokeObjectURL(curImg);curImg=null}renderScan();return}
+  if(b.id==='undoScan'){let n=0;for(const id of cur.newIds){const w=W.get(id);if(w&&(w.seen||1)<=1&&!w.rev){del(id);n++}}cur.newIds=[];cur.sum.nOffer+=n;cur.sum.nNew=0;LS.set('scan',cur);renderScan();toast(n?`Took ${n} word${n>1?'s':''} back out`:'Nothing to undo');return}
+  if(b.dataset.s!=null){const x=cur.sents[+b.dataset.s].words[+b.dataset.w];if(!x)return;if(W.has(x.id))openWord(x.id);else openPreview(x)}
+});
+$('#optAll').checked=S.collectAll;$('#optBasic').checked=S.skipBasic;
+$('#optAll').addEventListener('change',e=>{S.collectAll=e.target.checked;saveS()});
+$('#optBasic').addEventListener('change',e=>{S.skipBasic=e.target.checked;saveS()});
+
+/* ---------- words list ---------- */
+function renderWords(){
+  const q=fold($('#q').value.trim()),now=Date.now(),all=[...W.values()];
+  const counts={learn:all.filter(w=>w.rank<5).length,known:all.filter(w=>w.rank>=5).length,all:all.length};
+  for(const b of $$('#filt button')){b.setAttribute('aria-pressed',b.dataset.f===S.filter);b.querySelector('span').textContent=counts[b.dataset.f]}
+  let arr=S.filter==='learn'?all.filter(w=>w.rank<5):S.filter==='known'?all.filter(w=>w.rank>=5):all;
+  if(q)arr=arr.filter(w=>fold(w.lemma+' '+(w.meanings||[]).join(' ')+' '+(w.forms||[]).join(' ')).includes(q));
+  const sorters={prio:(a,b)=>prio(b,now)-prio(a,now),new:(a,b)=>(b.last||0)-(a.last||0),az:(a,b)=>a.lemma.localeCompare(b.lemma,'de')};
+  arr.sort(sorters[S.sort]||sorters.prio);
+  $('#list').innerHTML=arr.slice(0,300).map(w=>{
+    const r=w.rank||1,due=(w.due||0)<=now&&r<5;
+    return `<li><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span><span class="pips" role="img" aria-label="Rank ${r} of 5, ${RANKS[r]}">${[1,2,3,4,5].map(i=>`<i class="${i<=r?'on':''}"></i>`).join('')}</span></button></li>`;
+  }).join('');
+  const e=$('#wEmpty');
+  e.hidden=arr.length>0;
+  e.textContent=mode==='loading'&&!all.length?'Loading your words…':!all.length?'No words yet. Scan a sign, a menu or a letter and they land here.':q?'No words match.':S.filter==='known'?'Nothing marked as known yet. Rank a word 5 to move it here.':'Every word is known. Scan something new.';
+}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)openWord(b.dataset.id)});
+$('#q').addEventListener('input',renderWords);
+$('#sort').value=S.sort;
+$('#sort').addEventListener('change',e=>{S.sort=e.target.value;saveS();renderWords()});
+$('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.filter=b.dataset.f;saveS();renderWords()});
+$('#addBtn').addEventListener('click',openAdd);
+$('#csvBtn').addEventListener('click',()=>{
+  const rows=[['german','article','plural','meaning','rank','times_seen','first_seen']].concat([...W.values()].sort((a,b)=>a.lemma.localeCompare(b.lemma,'de')).map(w=>[w.lemma,w.article,w.plural,(w.meanings||[]).join('; '),w.rank,w.seen,fmtDate(w.first)]));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  if(!navigator.clipboard){toast('Copying isn’t available here.');return}
+  navigator.clipboard.writeText(csv).then(()=>toast(`Copied ${rows.length-1} words`),()=>toast('Copying was blocked here.'));
+});
+
+/* ---------- quiz ---------- */
+let Q=null;
+function renderSetup(){
+  const now=Date.now(),all=[...W.values()];
+  const due=all.filter(w=>(w.due||0)<=now).length,learn=all.filter(w=>w.rank<5).length;
+  $('#qStats').textContent=!all.length?'Collect some words with Scan first.':`${due} due now · ${learn} learning · ${all.length-learn} known`+(due?'':' · nothing due, so you’ll practise the top of your list');
+  for(const b of $$('#qMode button'))b.setAttribute('aria-pressed',b.dataset.m===S.mode);
+  for(const b of $$('#qSize button'))b.setAttribute('aria-pressed',+b.dataset.n===S.size);
+  $('#qGo').disabled=!all.length;
+}
+$('#qMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;saveS();renderSetup()});
+$('#qSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.size=+b.dataset.n;saveS();renderSetup()});
+$('#qGo').addEventListener('click',startQuiz);
+
+function pickSession(n){
+  const now=Date.now(),all=[...W.values()],by=(a,b)=>prio(b,now)-prio(a,now);
+  const due=all.filter(w=>(w.due||0)<=now).sort(by);
+  const rest=all.filter(w=>(w.due||0)>now&&w.rank<5).sort(by);
+  return [...due,...rest].slice(0,n).map(w=>w.id);
+}
+function startQuiz(){
+  const ids=pickSession(S.size);
+  if(!ids.length){toast('Collect a few words first.');return}
+  Q={mode:S.mode,items:shuffle(ids),i:0,res:[],graded:new Set(),retried:new Set(),ctl:null};
+  $('#qSetup').hidden=true;$('#qRun').hidden=false;window.scrollTo(0,0);
+  if(Q.mode==='mc')prepMC();else showCard();
+}
+function endQuiz(early){
+  if(Q&&Q.ctl)Q.ctl.abort();
+  if(early&&Q&&Q.res.length){showResult();return}
+  Q=null;$('#qRun').hidden=true;$('#qSetup').hidden=false;renderSetup();
+}
+async function prepMC(){
+  const need=Q.items.map(id=>W.get(id)).filter(w=>w&&!w.cfs);
+  if(need.length&&sampleState==='ok'){
+    const c=Q.ctl=new AbortController();
+    $('#qRun').innerHTML=`<div class="prep"><span class="spin"></span><p>Finding words you could mix these up with…</p><button class="btn" id="qSkipPrep">Skip</button></div>`;
+    const prompt=`A learner of German (an English speaker) will be quizzed with multiple-choice translations. For each German word below, list 5 other real German words that a learner could easily confuse with it: similar spelling or sound (like Bahn and Bank, ziehen and zielen, Wetter and Wecker), or a close but different meaning. Give each with a short English gloss of 1 to 3 words and, for nouns, its article.
+Reply with only JSON: {"words":[{"lemma":"Bahn","confusers":[{"de":"Bank","article":"die","en":"bench, bank"}]}]}
+
+Words:
+`+need.map(w=>`${w.lemma} (${w.pos}${w.article?', '+w.article:''}) = ${gloss(w)}`).join('\n');
+    try{
+      const r=await sample.json(prompt,{modelTier:'quick',signal:c.signal});
+      const byL=new Map((r&&Array.isArray(r.words)?r.words:[]).map(x=>[String((x&&x.lemma)||'').toLowerCase(),x&&x.confusers]));
+      for(const w of need){
+        const list=(Array.isArray(byL.get(w.lemma.toLowerCase()))?byL.get(w.lemma.toLowerCase()):[]).map(z=>({de:String((z&&z.de)||'').trim().slice(0,60),article:ARTS.includes(z&&z.article)?z.article:'',en:String((z&&z.en)||'').trim().slice(0,60)})).filter(z=>z.de&&z.en&&z.de.toLowerCase()!==w.lemma.toLowerCase()).slice(0,6);
+        const now=W.get(w.id);if(now)put({...now,cfs:list});
+      }
+    }catch(e){if(e&&e.code!=='cancelled')toast('Couldn’t find tricky choices, so your own words are used.')}
+    if(!Q||Q.ctl!==c)return;
+    Q.ctl=null;
+  }
+  showCard();
+}
+function buildOptions(w){
+  const correct=gloss(w),nc=normG(correct),seen=new Set([nc]),cands=[];
+  for(const o of W.values()){
+    if(o.id===w.id)continue;
+    let s=sim(w.lemma,o.lemma,w.pos===o.pos);
+    if((w.conf||[]).includes(o.id))s+=10;
+    if((o.conf||[]).includes(w.id))s+=6;
+    cands.push({de:dispDe(o),en:gloss(o),s,wid:o.id});
+  }
+  for(const c of (w.cfs||[]))cands.push({de:(c.article?c.article+' ':'')+c.de,en:c.en,s:5+sim(w.lemma,c.de,false)});
+  for(const [de,en] of COMMON)cands.push({de,en,s:sim(w.lemma,de.replace(/^(der|die|das) /,''),false)*.5});
+  for(const c of cands)c.s+=Math.random()*1.5;
+  cands.sort((a,b)=>b.s-a.s);
+  const out=[];
+  for(const c of cands){
+    const k=normG(c.en);
+    if(!k||seen.has(k)||(nc.length>3&&k.includes(nc))||(k.length>3&&nc.includes(k)))continue;
+    seen.add(k);out.push(c);if(out.length===4)break;
+  }
+  out.push({de:dispDe(w),en:correct,ok:true});
+  return shuffle(out);
+}
+function progHtml(){return `<div class="prog"><span style="width:${Math.round(Q.i/Q.items.length*100)}%"></span></div><p class="pc"><span>${Q.i+1} of ${Q.items.length}</span><button class="link" id="qEnd">End round</button></p>`}
+function showCard(){
+  if(!Q)return;
+  if(Q.i>=Q.items.length){showResult();return}
+  const w=W.get(Q.items[Q.i]);
+  if(!w){Q.i++;showCard();return}
+  Q.w=w;Q.step=0;Q.picked=null;Q.artPicked=null;Q.lock=false;
+  if(Q.mode==='flash')renderFlash();else renderMC();
+}
+function renderFlash(){
+  const w=Q.w,noun=isNoun(w),ctx=(w.ctxs||[])[0];
+  $('#qRun').innerHTML=progHtml()+`<div class="card" id="card" tabindex="0" role="button" aria-label="Reveal the answer">
+<p class="kick">${esc(POSNAME[w.pos]||'word')}</p>
+<h2 class="qw" lang="de">${esc(w.lemma)}</h2>
+<ol class="means" id="revM" hidden>${(w.meanings||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ol>
+<div id="revA" hidden>${noun?`<p class="bigart a-${w.article}" lang="de">${w.article}</p>${w.plural?`<p class="pl" lang="de">Plural: ${esc(w.plural)}</p>`:''}`:''}</div>
+<p class="tap" id="tapHint">Tap to show the meaning</p></div>
+${ctx&&ctx.de?`<details class="hintctx"><summary>Show the sentence it came from</summary><p lang="de">${esc(ctx.de)}</p></details>`:''}
+<div class="grade" id="grade" hidden>${noun?'<button class="g-miss" data-g="miss">Didn’t know</button><button data-g="meaning">Meaning only</button><button class="g-ok" data-g="both">Both right</button>':'<button class="g-miss" data-g="miss">Didn’t know</button><button class="g-ok" data-g="both">Knew it</button>'}</div>`;
+  $('#card').focus({preventScroll:true});
+}
+function flashTap(){
+  const noun=isNoun(Q.w);
+  if(Q.step===0){Q.step=1;$('#revM').hidden=false;if(noun)$('#tapHint').textContent='Tap again for der, die or das';else{$('#tapHint').hidden=true;$('#grade').hidden=false}}
+  else if(Q.step===1&&noun){Q.step=2;$('#revA').hidden=false;$('#tapHint').hidden=true;$('#grade').hidden=false}
+}
+function renderMC(){
+  const w=Q.w;Q.opts=buildOptions(w);
+  $('#qRun').innerHTML=progHtml()+`<div class="card mc"><p class="kick">${esc(POSNAME[w.pos]||'word')} · what does it mean?</p><h2 class="qw" lang="de">${esc(w.lemma)}</h2></div>
+<div class="opts">${Q.opts.map((o,i)=>`<button class="opt" data-o="${i}"><span>${esc(o.en)}</span><span class="od" lang="de" hidden>${esc(o.de)}</span></button>`).join('')}</div>
+<div class="artq" id="artq" hidden><p>Right. Now the article:</p><div class="arts">${ARTS.map(a=>`<button class="ab a-${a}" data-a="${a}" lang="de">${a}</button>`).join('')}</div></div>
+<button class="btn pri next" id="qNext" hidden>Next</button>`;
+}
+function mcPick(i){
+  if(Q.picked!=null)return;
+  Q.picked=i;const o=Q.opts[i],w=Q.w;
+  $$('.opt').forEach((b,j)=>{const x=Q.opts[j];if(x.ok)b.classList.add('ok');else if(j===i)b.classList.add('bad');b.querySelector('.od').hidden=false});
+  if(o.ok){if(isNoun(w))$('#artq').hidden=false;else finishMC('both')}
+  else finishMC('miss',o.wid);
+}
+function mcArt(a){
+  if(Q.artPicked||Q.picked==null)return;
+  Q.artPicked=a;const right=Q.w.article;
+  $$('.ab').forEach(b=>{if(b.dataset.a===right)b.classList.add('right');else if(b.dataset.a===a)b.classList.add('bad')});
+  finishMC(a===right?'both':'meaning');
+}
+function finishMC(g,confId){gradeWord(Q.w,g,confId);const n=$('#qNext');n.hidden=false;n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function gradeWord(w0,g,confId){
+  const id=w0.id;
+  if(g==='miss'&&!Q.retried.has(id)){Q.retried.add(id);Q.items.push(id)}
+  if(Q.graded.has(id))return;
+  Q.graded.add(id);
+  const now=Date.now(),x={...(W.get(id)||w0)},before=x.rank||1;
+  if(confId&&confId!==id)x.conf=[confId,...(x.conf||[]).filter(c=>c!==confId)].slice(0,8);
+  if(g==='miss'){x.rank=Math.max(1,before-(Q.mode==='flash'?2:1));x.streak=0;x.misses=(x.misses||0)+1}
+  else{
+    x.hits=(x.hits||0)+1;
+    if(g==='meaning')x.artMiss=(x.artMiss||0)+1;
+    else{
+      if(isNoun(x))x.artHit=(x.artHit||0)+1;
+      if(Q.mode==='flash'){x.rank=Math.min(5,before+1);x.streak=0}
+      else{x.streak=(x.streak||0)+1;if(x.streak>=2){x.rank=Math.min(5,before+1);x.streak=0}}
+    }
+  }
+  x.rev=now;x.due=now+INTERVAL[x.rank];
+  put(x);Q.res.push({id,g,before,after:x.rank});
+}
+function showResult(){
+  const r=Q.res,n=r.length,ok=r.filter(x=>x.g!=='miss').length;
+  const up=r.filter(x=>x.after>x.before).length,down=r.filter(x=>x.after<x.before).length,known=r.filter(x=>x.after===5&&x.before<5).length;
+  const arts=r.filter(x=>x.g!=='miss'&&isNoun(W.get(x.id))),artOk=arts.filter(x=>x.g==='both').length;
+  const work=r.filter(x=>x.g!=='both').map(x=>W.get(x.id)).filter(Boolean);
+  Q=null;
+  $('#qRun').innerHTML=`<div class="res"><p class="kick">Round done</p><h2 class="resh">${ok} of ${n} right</h2>
+<div class="stats"><p><b>${up}</b>moved up</p><p><b>${down}</b>moved down</p>${arts.length?`<p><b>${artOk}/${arts.length}</b>articles</p>`:''}${known?`<p><b>${known}</b>now known</p>`:''}</div>
+${work.length?`<h3>To work on</h3><ul class="list">${work.map(w=>`<li><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem">${esc(w.lemma)}</span></span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button></li>`).join('')}</ul>`:''}
+<div class="big"><button class="btn pri" id="qAgain">Another round</button><button class="btn sec" id="qBack">Done</button></div></div>`;
+  window.scrollTo(0,0);
+}
+$('#qRun').addEventListener('click',e=>{
+  const t=e.target,row=t.closest('.row[data-id]');
+  if(row){openWord(row.dataset.id);return}
+  const b=t.closest('button');
+  if(b&&b.id==='qAgain'){startQuiz();return}
+  if(b&&b.id==='qBack'){endQuiz();return}
+  if(!Q)return;
+  if(b&&b.id==='qEnd'){endQuiz(true);return}
+  if(b&&b.id==='qSkipPrep'){if(Q.ctl)Q.ctl.abort();return}
+  if(b&&b.id==='qNext'){Q.i++;showCard();window.scrollTo(0,0);return}
+  if(b&&b.dataset.g){if(Q.lock)return;Q.lock=true;gradeWord(Q.w,b.dataset.g);Q.i++;showCard();return}
+  if(b&&b.dataset.o!=null){mcPick(+b.dataset.o);return}
+  if(b&&b.dataset.a){mcArt(b.dataset.a);return}
+  if(t.closest('#card')&&Q.mode==='flash')flashTap();
+});
+$('#qRun').addEventListener('keydown',e=>{if(Q&&Q.mode==='flash'&&e.target.id==='card'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flashTap()}});
+
+/* ---------- start ---------- */
+go(['scan','words','quiz'].includes(S.view)?S.view:'scan');
+if(cur&&!cur.sents)cur=null;
+refresh();
+initStore();
+}
+</script>
+</body>
+</html>

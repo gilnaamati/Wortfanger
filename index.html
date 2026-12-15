@@ -117,15 +117,20 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .seg button span{opacity:.7;font-weight:500}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .list{list-style:none;margin:8px 0 0;padding:0}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;width:100%;text-align:start;padding:10px 4px;border-radius:0;border-bottom:1px solid var(--line)}
+.list>li{border-bottom:1px solid var(--line)}
+.row{display:grid;gap:2px;width:100%;text-align:start;padding:10px 4px;border-radius:0}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.wrow.gone .row{opacity:.45}
+.rk{display:flex;gap:3px}
+.rk button{width:34px;min-height:42px;border-radius:9px;border:1px solid var(--line);font-weight:700;font-size:15px;color:var(--mute);background:var(--bg)}
+.rk button.lo{background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--ink)}
+.rk [aria-checked=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 .rw{display:flex;align-items:baseline;gap:7px}
+.rw .lem{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lem{font-size:23px;font-weight:700}
 .art{font-weight:600;font-size:16px}
 .a-der{color:var(--der)}.a-die{color:var(--die)}.a-das{color:var(--das)}
-.mean{grid-column:1;color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pips{grid-column:2;grid-row:1/3;display:flex;gap:3px}
-.pips i{width:8px;height:22px;border-radius:2px;background:var(--line)}
-.pips i.on{background:var(--acc)}
+.mean{color:var(--mute);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .due{width:9px;height:9px;border-radius:50%;background:var(--yel);align-self:center;flex:none}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 #addBtn{width:100%;margin-top:18px}
@@ -426,6 +431,7 @@ async function initStore(){
 /* ---------- screens ---------- */
 let view='tr';
 function go(v){
+  unfreeze();
   view=v;
   $('#v-tr').hidden=v!=='tr';$('#v-rev').hidden=v!=='rev';$('#v-set').hidden=v!=='set';
   $('#dock').hidden=v!=='tr';
@@ -436,7 +442,7 @@ function go(v){
 $('#back').addEventListener('click',()=>go('tr'));
 $('#toReview').addEventListener('click',()=>go('rev'));
 $('#toSettings').addEventListener('click',()=>go('set'));
-function rtab(t){S.rtab=t;saveS();$('#r-words').hidden=t!=='words';$('#r-quiz').hidden=t!=='quiz';for(const b of $$('#revTabs button'))b.setAttribute('aria-pressed',b.dataset.r===t)}
+function rtab(t){unfreeze();S.rtab=t;saveS();$('#r-words').hidden=t!=='words';$('#r-quiz').hidden=t!=='quiz';for(const b of $$('#revTabs button'))b.setAttribute('aria-pressed',b.dataset.r===t)}
 $('#revTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rtab(b.dataset.r);window.scrollTo(0,0)}});
 
 let rq=0;
@@ -840,6 +846,8 @@ $('#csvBtn').addEventListener('click',()=>{
 });
 
 /* ---------- review: words ---------- */
+let freeze=null;
+function unfreeze(){freeze=null}
 function renderWords(){
   const q=fold($('#q').value.trim()),now=Date.now(),all=[...W.values()];
   const counts={learn:all.filter(w=>w.rank<5).length,known:all.filter(w=>w.rank>=5).length,all:all.length};
@@ -848,19 +856,30 @@ function renderWords(){
   if(q)arr=arr.filter(w=>fold(w.lemma+' '+(w.meanings||[]).join(' ')+' '+(w.forms||[]).join(' ')).includes(q));
   const sorters={prio:(a,b)=>prio(b,now)-prio(a,now),new:(a,b)=>(b.last||0)-(a.last||0),az:(a,b)=>a.lemma.localeCompare(b.lemma,'de')};
   arr.sort(sorters[S.sort]||sorters.prio);
+  if(freeze){const set=new Set(arr.map(w=>w.id));arr=freeze.map(id=>W.get(id)).filter(Boolean);for(const w of all)if(set.has(w.id)&&!freeze.includes(w.id))arr.push(w)}
   $('#list').innerHTML=arr.slice(0,300).map(w=>{
-    const r=w.rank||1,due=(w.due||0)<=now&&r<5;
-    return `<li><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span><span class="pips" role="img" aria-label="Rank ${r} of 5, ${RANKS[r]}">${[1,2,3,4,5].map(i=>`<i class="${i<=r?'on':''}"></i>`).join('')}</span></button></li>`;
+    const r=w.rank||1,due=(w.due||0)<=now&&r<5,gone=(S.filter==='learn'&&r>=5)||(S.filter==='known'&&r<5);
+    return `<li class="wrow${gone?' gone':''}"><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button><span class="rk" role="radiogroup" aria-label="How well you know ${esc(w.lemma)}">${[1,2,3,4,5].map(i=>`<button role="radio" class="${i<r?'lo':''}" aria-checked="${i===r}" aria-label="${i}, ${RANKS[i]}" data-id="${esc(w.id)}" data-rk="${i}">${i}</button>`).join('')}</span></li>`;
   }).join('');
   const e=$('#wEmpty');
   e.hidden=arr.length>0;
   e.textContent=mode==='loading'&&!all.length?'Loading your words…':!all.length?'No words yet. Translate a photo and its words are collected here.':q?'No words match.':S.filter==='known'?'Nothing marked as known yet. Rank a word 5 to move it here.':'Every word is known. Translate something new.';
 }
-$('#list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)openWord(b.dataset.id)});
-$('#q').addEventListener('input',renderWords);
+$('#list').addEventListener('click',e=>{
+  const k=e.target.closest('[data-rk]');
+  if(k){
+    const w=W.get(k.dataset.id),r=+k.dataset.rk;if(!w||w.rank===r)return;
+    if(!freeze)freeze=[...$$('#list .row')].map(b=>b.dataset.id);
+    const now=Date.now();put({...w,rank:r,streak:0,due:now+INTERVAL[r]});
+    if(r===5&&S.filter==='learn')toast(w.lemma+' marked as known. It leaves the list next time.');
+    return;
+  }
+  const b=e.target.closest('.row');if(b)openWord(b.dataset.id);
+});
+$('#q').addEventListener('input',()=>{unfreeze();renderWords()});
 $('#sort').value=S.sort;
-$('#sort').addEventListener('change',e=>{S.sort=e.target.value;saveS();renderWords()});
-$('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.filter=b.dataset.f;saveS();renderWords()});
+$('#sort').addEventListener('change',e=>{unfreeze();S.sort=e.target.value;saveS();renderWords()});
+$('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;unfreeze();S.filter=b.dataset.f;saveS();renderWords()});
 $('#addBtn').addEventListener('click',openAdd);
 
 /* ---------- review: quiz ---------- */

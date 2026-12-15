@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.2 — 15 Dec 2026
+- Rank buttons 1–5 on every row of the word list, so words can be rated without opening the word card.
+- The list keeps its order while you rate; it re-sorts when you leave, search or switch filters. A word marked 5 fades and leaves the Learning list next time.
+
 ## v3.1 — 15 Dec 2026
 - Fixed: the rank buttons (1–5), "Remove word" and "Add to my words" in the word card did nothing when tapped.
 - Double-tapping no longer zooms the page.

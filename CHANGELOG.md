@@ -1,5 +1,8 @@
 # Changelog
 
+## v3.3 — 15 Dec 2026
+- Nouns are coloured by gender, like their article (der blue, die red, das green): in the German translation, the word list, the word card and the quiz results. Quiz questions stay uncoloured so the colour doesn't give the article away.
+
 ## v3.2 — 15 Dec 2026
 - Rank buttons 1–5 on every row of the word list, so words can be rated without opening the word card.
 - The list keeps its order while you rate; it re-sorts when you leave, search or switch filters. A word marked 5 fades and leaves the Learning list next time.

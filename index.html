@@ -70,6 +70,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 .txt p{margin:0 0 8px;font-size:21px;line-height:1.4}
 .txt p:last-child{margin:0}
 .tw{cursor:pointer;border-radius:4px}
+.tw.a-der,.tw.a-die,.tw.a-das{font-weight:600}
 .tw:active,.tw.on{background:color-mix(in srgb,var(--yel) 55%,transparent)}
 .polish{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--mute);margin:0 0 8px;min-height:24px}
 .polish .spin{width:14px;height:14px;border-width:2px}
@@ -467,7 +468,7 @@ $('#sheet').addEventListener('submit',e=>{e.preventDefault();if(sheetAct)sheetAc
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 
 function wordHead(w){
-  return `<h2 id="shT" class="wh" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span> `:''}${esc(w.lemma)}</h2>${w.plural?`<p class="pl">Plural: ${esc(w.plural)}</p>`:''}<ol class="means">${(w.meanings||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`;
+  return `<h2 id="shT" class="wh" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span> `:''}<span class="${isNoun(w)?'a-'+w.article:''}">${esc(w.lemma)}</span></h2>${w.plural?`<p class="pl">Plural: ${esc(w.plural)}</p>`:''}<ol class="means">${(w.meanings||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ol>`;
 }
 function ctxHtml(c){return c&&c.de?`<blockquote class="ctx"><span lang="de">${esc(c.de)}</span>${c.en?`<span class="en">${esc(c.en)}</span>`:''}</blockquote>`:''}
 function openWord(id){
@@ -778,7 +779,7 @@ function deLine(s,si){
   const de=s.de||'';let out='',pos=0;
   (s.words||[]).forEach((x,wi)=>{
     const i=x.form?de.indexOf(x.form,pos):-1;if(i<0)return;
-    out+=esc(de.slice(pos,i))+`<span class="tw" role="button" data-s="${si}" data-w="${wi}">${esc(x.form)}</span>`;pos=i+x.form.length;
+    out+=esc(de.slice(pos,i))+`<span class="tw${isNoun(x)?' a-'+x.article:''}" role="button" data-s="${si}" data-w="${wi}">${esc(x.form)}</span>`;pos=i+x.form.length;
   });
   return out+esc(de.slice(pos));
 }
@@ -859,7 +860,7 @@ function renderWords(){
   if(freeze){const set=new Set(arr.map(w=>w.id));arr=freeze.map(id=>W.get(id)).filter(Boolean);for(const w of all)if(set.has(w.id)&&!freeze.includes(w.id))arr.push(w)}
   $('#list').innerHTML=arr.slice(0,300).map(w=>{
     const r=w.rank||1,due=(w.due||0)<=now&&r<5,gone=(S.filter==='learn'&&r>=5)||(S.filter==='known'&&r<5);
-    return `<li class="wrow${gone?' gone':''}"><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button><span class="rk" role="radiogroup" aria-label="How well you know ${esc(w.lemma)}">${[1,2,3,4,5].map(i=>`<button role="radio" class="${i<r?'lo':''}" aria-checked="${i===r}" aria-label="${i}, ${RANKS[i]}" data-id="${esc(w.id)}" data-rk="${i}">${i}</button>`).join('')}</span></li>`;
+    return `<li class="wrow${gone?' gone':''}"><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem${isNoun(w)?' a-'+w.article:''}">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button><span class="rk" role="radiogroup" aria-label="How well you know ${esc(w.lemma)}">${[1,2,3,4,5].map(i=>`<button role="radio" class="${i<r?'lo':''}" aria-checked="${i===r}" aria-label="${i}, ${RANKS[i]}" data-id="${esc(w.id)}" data-rk="${i}">${i}</button>`).join('')}</span></li>`;
   }).join('');
   const e=$('#wEmpty');
   e.hidden=arr.length>0;
@@ -1035,7 +1036,7 @@ function showResult(){
   Q=null;
   $('#qRun').innerHTML=`<div class="res"><p class="kick">Round done</p><h2 class="resh">${ok} of ${n} right</h2>
 <div class="stats"><p><b>${up}</b>moved up</p><p><b>${down}</b>moved down</p>${arts.length?`<p><b>${artOk}/${arts.length}</b>articles</p>`:''}${known?`<p><b>${known}</b>now known</p>`:''}</div>
-${work.length?`<h3>To work on</h3><ul class="list">${work.map(w=>`<li><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem">${esc(w.lemma)}</span></span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button></li>`).join('')}</ul>`:''}
+${work.length?`<h3>To work on</h3><ul class="list">${work.map(w=>`<li><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem${isNoun(w)?' a-'+w.article:''}">${esc(w.lemma)}</span></span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button></li>`).join('')}</ul>`:''}
 <div class="acts"><button class="btn pri" id="qAgain">Another round</button><button class="btn" id="qBack">Done</button></div></div>`;
   window.scrollTo(0,0);
 }

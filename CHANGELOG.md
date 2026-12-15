@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.1 — 15 Dec 2026
+- Fixed: the rank buttons (1–5), "Remove word" and "Add to my words" in the word card did nothing when tapped.
+- Double-tapping no longer zooms the page.
+
 ## v3 — 15 Dec 2026
 - Faster translation: a fast model streams the German and English line by line, then a careful model polishes the English and builds the dictionary entries in the background.
 - Standalone mode: opened as a normal page in Safari, the app uses its own in-page camera (no "Use Photo" step) and your own Claude API key, set in Settings.

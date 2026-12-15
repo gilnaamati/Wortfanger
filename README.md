@@ -2,7 +2,7 @@
 
 A German camera translator for the iPhone that quietly builds a vocabulary list from everything you translate, then quizzes you on it.
 
-**Live page:** https://gilnaamati.github.io/wortfanger/
+**Live page:** https://gilnaamati.github.io/Wortfanger/
 
 ## What it does
 

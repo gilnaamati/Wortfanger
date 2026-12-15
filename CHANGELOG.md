@@ -1,0 +1,20 @@
+# Changelog
+
+## v3 — 15 Dec 2026
+- Faster translation: a fast model streams the German and English line by line, then a careful model polishes the English and builds the dictionary entries in the background.
+- Standalone mode: opened as a normal page in Safari, the app uses its own in-page camera (no "Use Photo" step) and your own Claude API key, set in Settings.
+- Backup and restore of the word list, to move words between devices or between the Claude and Safari versions.
+- Home-screen app support.
+
+## v2 — 15 Dec 2026
+- Translate-first layout, like Google Translate: opens on the last translation (photo, German, English), with the camera button at the bottom.
+- Words are collected silently; tapping a German word opens its dictionary entry.
+- Separate Review screen (word list and quizzes) and Settings screen (collection settings).
+- (This version wasn't saved on its own; its changes are included in v3.)
+
+## v1 — 13 Dec 2026
+- Photo or typed text read by Claude: translation, dictionary forms, der/die/das, plural.
+- "Collect all" (default) and "Skip basic words".
+- Word list ranked by recency and rank (1–5, 5 hides the word).
+- Flashcards (meaning, then article) and multiple choice (5 confusable meanings, then article).
+- Spaced review: rank 1 in 10 minutes, 2 in a day, 3 in 3 days, 4 in a week, 5 after two months.

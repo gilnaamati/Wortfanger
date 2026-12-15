@@ -120,14 +120,17 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .list{list-style:none;margin:8px 0 0;padding:0}
 .list>li{border-bottom:1px solid var(--line)}
 .row{display:grid;gap:2px;width:100%;text-align:start;padding:10px 4px;border-radius:0}
-.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
 .wrow.gone .row{opacity:.45}
-.rk{display:flex;gap:3px}
-.rk button{width:34px;min-height:42px;border-radius:9px;border:1px solid var(--line);font-weight:700;font-size:15px;color:var(--mute);background:var(--bg)}
+.rk{display:flex;gap:2px;align-items:center}
+.rk .del{width:34px;margin-left:2px;border-color:transparent;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center}
+.rk .del svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rk button{width:29px;min-height:42px;border-radius:9px;border:1px solid var(--line);font-weight:700;font-size:15px;color:var(--mute);background:var(--bg)}
 .rk button.lo{background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--ink)}
 .rk [aria-checked=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 .rw{display:flex;align-items:baseline;gap:7px}
-.rw .lem{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw{flex-wrap:wrap;column-gap:6px;row-gap:0}
+.rw .lem{overflow-wrap:anywhere;font-size:21px}
 .lem{font-size:23px;font-weight:700}
 .art{font-weight:600;font-size:16px}
 .a-der{color:var(--der)}.a-die{color:var(--die)}.a-das{color:var(--das)}
@@ -308,6 +311,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <style>
 #toast{position:fixed;left:50%;bottom:120px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.act.on{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:4px 6px 4px 16px}
+.tact{color:var(--yel);font-weight:700;padding:0 12px}
 </style>
 
 <script>
@@ -374,7 +379,13 @@ function sim(a,b,samePos){
   if(samePos)s+=2;if(x[0]===y[0])s+=.5;
   return s;
 }
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3400)}
+function toast(msg,act){
+  const t=$('#toast');t.textContent=msg;toast.act=act||null;
+  if(act){const b=document.createElement('button');b.textContent=act.label;b.className='tact';t.append(b)}
+  t.classList.toggle('act',!!act);t.classList.add('on');clearTimeout(toast.t);
+  toast.t=setTimeout(()=>{t.classList.remove('on');toast.act=null},act?5000:3400);
+}
+$('#toast').addEventListener('click',e=>{if(e.target.closest('.tact')&&toast.act){const a=toast.act;toast.act=null;$('#toast').classList.remove('on');a.fn()}});
 
 /* ---------- word store: Claude account (db), else this device ---------- */
 const W=new Map();
@@ -485,7 +496,7 @@ function openWord(id){
   });
 }
 function openPreview(x){
-  const why=x.pos==='name'?'a name, so not collected':x.pos==='num'?'a number, so not collected':x.basic&&S.skipBasic?'a basic word, so not collected':'not in your list';
+  const why=x.skip?'a sound or not a real word, so not collected':x.pos==='name'?'a name, so not collected':x.pos==='num'?'a number, so not collected':x.basic&&S.skipBasic?'a basic word, so not collected':'not in your list';
   sheet(`<p class="kick">${esc(POSNAME[x.pos]||'word')} · ${why}</p>${wordHead(x)}${ctxHtml(x.ctx)}<div class="acts"><button class="btn pri" id="addW">Add to my words</button></div>`,b=>{
     if(b.id==='addW'){if(!W.has(x.id))put(fresh(x,x.ctx||{},Date.now()));openWord(x.id)}
   });
@@ -515,6 +526,7 @@ const WORD_RULES=`Word rules:
 - article: "der", "die" or "das" for nouns, by grammatical gender; "" for plural-only nouns and for everything that is not a noun.
 - plural: for nouns, the plural with "die" (e.g. "die Bahnhöfe"); otherwise "".
 - meanings: 1 to 3 short English glosses, the sense used in this sentence first. Verbs start with "to".
+- skip: true for things that are not real dictionary words: sound words and interjections (Boom, Peng, Zack, Wumm, Hä, Ach, Oh, Hmm), stretched spellings (Neeein), single letters, codes, and garbled or cut-off text. Otherwise false.
 - basic: true only for very common function words a beginner already knows: articles, personal pronouns, forms of sein, haben and werden, and words like und, oder, aber, in, mit, von, zu, nicht, ja, nein, auch, sehr, bitte. Otherwise false.
 - Keep every word in order, including repeats. Skip punctuation and pure numbers.`;
 const FAST_IMG=`Read all German text in this photo (signs, labels, menus, pages, screens) and translate it into natural English.
@@ -530,7 +542,7 @@ function dictPrompt(scan){
 For each sentence, in the same order: give a careful, natural English translation (improve the draft where it is wrong or clumsy, keep it where it is fine), and dictionary information for every word.
 
 Reply with only JSON in this shape:
-{"sentences":[{"n":1,"en":"Please do not smoke","words":[{"form":"Bitte","lemma":"bitte","pos":"adv","article":"","plural":"","meanings":["please"],"basic":true},{"form":"rauchen","lemma":"rauchen","pos":"verb","article":"","plural":"","meanings":["to smoke"],"basic":false}]}]}
+{"sentences":[{"n":1,"en":"Please do not smoke","words":[{"form":"Bitte","lemma":"bitte","pos":"adv","article":"","plural":"","meanings":["please"],"basic":true,"skip":false},{"form":"rauchen","lemma":"rauchen","pos":"verb","article":"","plural":"","meanings":["to smoke"],"basic":false,"skip":false}]}]}
 
 ${WORD_RULES}
 
@@ -751,7 +763,7 @@ function clean(x){
   let article=String(x.article||'').toLowerCase().trim();if(!ARTS.includes(article)||pos!=='noun')article='';
   const meanings=(Array.isArray(x.meanings)?x.meanings:[x.meanings]).map(m=>String(m||'').trim().slice(0,80)).filter(Boolean).slice(0,3);
   if(!meanings.length)return null;
-  return {form:String(x.form||lemma).trim().slice(0,60),lemma,pos,article,plural:pos==='noun'?String(x.plural||'').trim().slice(0,60):'',meanings,basic:!!x.basic};
+  return {form:String(x.form||lemma).trim().slice(0,60),lemma,pos,article,plural:pos==='noun'?String(x.plural||'').trim().slice(0,60):'',meanings,basic:!!x.basic,skip:!!x.skip||/(\p{L})\1\1/iu.test(lemma)||!/\p{L}{2}/u.test(lemma)};
 }
 function fresh(x,ctx,now){
   return {id:x.id,lemma:x.lemma,pos:x.pos,article:x.article||'',plural:x.plural||'',meanings:x.meanings,forms:x.form?[x.form]:[],ctxs:ctx&&ctx.de?[{de:ctx.de,en:ctx.en||''}]:[],rank:1,seen:1,first:now,last:now,rev:0,due:now,streak:0,artHit:0,artMiss:0,hits:0,misses:0,conf:[],cfs:null};
@@ -771,7 +783,7 @@ function collect(scan){
       if(done.has(x.id))continue;done.add(x.id);
       const have=W.get(x.id);
       if(have)put(bump(have,x,ctx,now));
-      else if(S.collectAll&&x.pos!=='name'&&x.pos!=='num'&&!(x.basic&&S.skipBasic))put(fresh(x,ctx,now));
+      else if(S.collectAll&&!x.skip&&x.pos!=='name'&&x.pos!=='num'&&!(x.basic&&S.skipBasic))put(fresh(x,ctx,now));
     }
   }
 }
@@ -860,13 +872,21 @@ function renderWords(){
   if(freeze){const set=new Set(arr.map(w=>w.id));arr=freeze.map(id=>W.get(id)).filter(Boolean);for(const w of all)if(set.has(w.id)&&!freeze.includes(w.id))arr.push(w)}
   $('#list').innerHTML=arr.slice(0,300).map(w=>{
     const r=w.rank||1,due=(w.due||0)<=now&&r<5,gone=(S.filter==='learn'&&r>=5)||(S.filter==='known'&&r<5);
-    return `<li class="wrow${gone?' gone':''}"><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem${isNoun(w)?' a-'+w.article:''}">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button><span class="rk" role="radiogroup" aria-label="How well you know ${esc(w.lemma)}">${[1,2,3,4,5].map(i=>`<button role="radio" class="${i<r?'lo':''}" aria-checked="${i===r}" aria-label="${i}, ${RANKS[i]}" data-id="${esc(w.id)}" data-rk="${i}">${i}</button>`).join('')}</span></li>`;
+    return `<li class="wrow${gone?' gone':''}"><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem${isNoun(w)?' a-'+w.article:''}">${esc(w.lemma)}</span>${due?'<i class="due" title="Due for review"></i>':''}</span><span class="mean">${esc((w.meanings||[]).join(', '))}</span></button><span class="rk" role="radiogroup" aria-label="How well you know ${esc(w.lemma)}">${[1,2,3,4,5].map(i=>`<button role="radio" class="${i<r?'lo':''}" aria-checked="${i===r}" aria-label="${i}, ${RANKS[i]}" data-id="${esc(w.id)}" data-rk="${i}">${i}</button>`).join('')}<button class="del" data-del="${esc(w.id)}" aria-label="Remove ${esc(w.lemma)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></li>`;
   }).join('');
   const e=$('#wEmpty');
   e.hidden=arr.length>0;
   e.textContent=mode==='loading'&&!all.length?'Loading your words…':!all.length?'No words yet. Translate a photo and its words are collected here.':q?'No words match.':S.filter==='known'?'Nothing marked as known yet. Rank a word 5 to move it here.':'Every word is known. Translate something new.';
 }
 $('#list').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){
+    const w=W.get(d.dataset.del);if(!w)return;
+    if(!freeze)freeze=[...$$('#list .row')].map(b=>b.dataset.id);
+    del(w.id);
+    toast('Removed '+w.lemma,{label:'Undo',fn:()=>{const x={...w};delete x._local;put(x)}});
+    return;
+  }
   const k=e.target.closest('[data-rk]');
   if(k){
     const w=W.get(k.dataset.id),r=+k.dataset.rk;if(!w||w.rank===r)return;

@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.4 — 15 Dec 2026
+- A remove button (bin) on every row of the word list: one tap removes the word, with Undo for a few seconds.
+- Sound words and other non-words (Boom, Peng, Zack, Hä, stretched spellings like Neeein, single letters, garbled text) are no longer collected. Tapping one in a translation still shows what it means.
+- Long words in the list wrap onto a second line instead of being cut off.
+
 ## v3.3 — 15 Dec 2026
 - Nouns are coloured by gender, like their article (der blue, die red, das green): in the German translation, the word list, the word card and the quiz results. Quiz questions stay uncoloured so the colour doesn't give the article away.
 

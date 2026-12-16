@@ -1,5 +1,8 @@
 # Changelog
 
+## v3.6 — 16 Dec 2026
+- Ready to share: people who open a shared link of the Claude version but can't save to it keep their words on their own phone instead of losing them.
+
 ## v3.5 — 16 Dec 2026
 - Quiz buttons (Show the meaning, the grading buttons, der/die/das, Next) sit in a bar pinned to the bottom of the screen, so Safari's toolbar can no longer hide them.
 - Flashcards get a "Show the meaning" / "Show der, die or das" button; tapping the card still works too.

@@ -394,7 +394,9 @@ $('#toast').addEventListener('click',e=>{if(e.target.closest('.tact')&&toast.act
 /* ---------- word store: Claude account (db), else this device ---------- */
 const W=new Map();
 for(const w of LS.get('words',[]))if(w&&w.id)W.set(w.id,w);
-let mode='loading',waiting=false,col=null,cacheT=0;
+let mode='loading',waiting=false,col=null,cacheT=0,dbDenied=false;
+/* Someone viewing a shared link may not be allowed to save to the artifact's store: then words live on their phone. */
+function goLocal(){dbDenied=true;mode='local';waiting=false;for(const [id,w] of W)W.set(id,{...w,_local:true});cacheSoon();refresh()}
 const cacheSoon=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>LS.set('words',[...W.values()]),400)};
 const latest=new Map(),busy=new Set();
 function flush(id){
@@ -403,6 +405,7 @@ function flush(id){
   const ref=col.doc(id);
   const run=again=>(b===null?ref.delete():ref.set(b)).catch(e=>{
     if(e&&e.code==='unavailable'&&again)return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>run(false));
+    if(e&&e.code==='invalid_argument'){if(!dbDenied){goLocal();toast('Your words are saved on this phone only.')}return}
     toast(e&&e.code==='quota_exceeded'?'Your word store is full. Remove some words to add more.':'A change couldn’t be saved to your account. It stays on this phone for now.');
   });
   run(true).finally(()=>{busy.delete(id);flush(id)});
@@ -422,9 +425,12 @@ async function initStore(){
   let db=null,user=null,uid=null;
   try{[db,user]=await Promise.all([C.use('db'),C.use('user')])}catch{}
   try{uid=user?await user.id():null}catch{}
+  let canWrite=null;try{canWrite=user&&user.can?await user.can('data.write'):null}catch{}
+  if(canWrite===false){clearTimeout(t);goLocal();return}
   if(!db||!uid){clearTimeout(t);mode='local';waiting=false;refresh();return}
   try{col=db.doc('data/users/'+uid+'/app').collection('words')}catch{clearTimeout(t);mode='local';refresh();return}
   col.onSnapshot(snap=>{
+    if(dbDenied)return;
     if(mode!=='db'){
       if(snap.metadata.fromCache)return;
       clearTimeout(t);

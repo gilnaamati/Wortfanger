@@ -26,4 +26,9 @@ Move words between the two with Settings → *Copy a backup of your words* / *Re
 - `index.html`: the whole app in one file, with no build step.
 - `CHANGELOG.md`: what changed in each version.
 
+## Sharing
+
+- **This page** is public: anyone can open https://gilnaamati.github.io/Wortfanger/. Each person adds their own Claude API key in Settings; keys and word lists stay in each person's own browser.
+- **The Claude version** can be shared from its Share menu on claude.ai. Viewers translate with their own Claude account, and each person's words are private to them.
+
 Tip: in Safari, Share → *Add to Home Screen* opens it full screen like an app.

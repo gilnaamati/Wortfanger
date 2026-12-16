@@ -1,0 +1,23 @@
+name = "wortfanger"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# The API key is NOT stored here. Add it in the Cloudflare dashboard:
+# Workers & Pages → wortfanger → Settings → Variables and Secrets → Add → Secret, named ANTHROPIC_API_KEY.
+
+[vars]
+# Only the published app may use this server.
+ALLOWED_ORIGINS = "https://gilnaamati.github.io"
+# Both passes use the cheapest model. Change MODEL_GOOD to "claude-sonnet-5-5" for more careful
+# dictionary entries (about 20× the cost per photo).
+MODEL_FAST = "claude-haiku-5-5"
+MODEL_GOOD = "claude-haiku-5-5"
+
+# Each visitor (by IP address) may make 20 requests a minute. One photo uses 2 requests.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60

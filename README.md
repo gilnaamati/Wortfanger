@@ -26,9 +26,20 @@ Move words between the two with Settings → *Copy a backup of your words* / *Re
 - `index.html`: the whole app in one file, with no build step.
 - `CHANGELOG.md`: what changed in each version.
 
+## Shared translation server
+
+`server/` is a small Cloudflare Worker that lets anyone use the public page without a key of their own. It keeps one Claude API key as a Cloudflare secret (never sent to the browser), only answers the published page, only accepts Wortfänger's own prompts, uses Claude Haiku 5.5 for everything, and limits each visitor to 20 requests a minute.
+
+Setup (once):
+1. In Cloudflare (free plan is enough): Workers & Pages → Create → Import a repository → this repo, with **`server`** as the root directory → Deploy.
+2. In the new worker: Settings → Variables and Secrets → Add → **Secret** named `ANTHROPIC_API_KEY`, value = your Claude API key → Deploy.
+3. Put the worker's address in `PROXY_URL` near the top of the script in `index.html`.
+
+The spend can't exceed the credit loaded in the Claude Console as long as auto-reload is off.
+
 ## Sharing
 
-- **This page** is public: anyone can open https://gilnaamati.github.io/Wortfanger/. Each person adds their own Claude API key in Settings; keys and word lists stay in each person's own browser.
+- **This page** is public: anyone can open https://gilnaamati.github.io/Wortfanger/. It translates through the shared server; anyone can still add their own Claude API key in Settings. Word lists stay in each person's own browser.
 - **The Claude version** can be shared from its Share menu on claude.ai. Viewers translate with their own Claude account, and each person's words are private to them.
 
 Tip: in Safari, Share → *Add to Home Screen* opens it full screen like an app.

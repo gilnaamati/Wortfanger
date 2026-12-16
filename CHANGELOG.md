@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.7 — 16 Dec 2026
+- Shared translation server (`server/`, a Cloudflare Worker) so the public page works without a personal API key. Switched on once its address is set in `PROXY_URL`.
+- The careful pass (final translation and dictionary) now uses Claude Haiku 5.5 by default instead of Sonnet 5.5: about 20 times cheaper. Sonnet can still be chosen under Settings › Models.
+
 ## v3.6 — 16 Dec 2026
 - Ready to share: people who open a shared link of the Claude version but can't save to it keep their words on their own phone instead of losing them.
 

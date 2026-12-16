@@ -523,11 +523,13 @@ function openAdd(){
 }
 
 /* ---------- translation engine: Claude (inside Claude) or your own API key (standalone page) ---------- */
-const MODELS={fast:'claude-haiku-5-5',good:'claude-sonnet-5-5'};
+const MODELS={fast:'claude-haiku-5-5',good:'claude-haiku-5-5'};
+/* Shared translation server (server/ in the repo). Used on the public page when someone has no key of their own. */
+const PROXY_URL='';
 let engine='wait',sample=null,imgOK=true,ctl=null;
 let cur=LS.get('scan',null),curImg=LS.get('scanImg',null);
 if(cur&&!Array.isArray(cur.sents))cur=null;
-const canAsk=()=>engine==='claude'||engine==='key';
+const canAsk=()=>engine==='claude'||engine==='key'||engine==='proxy';
 const keyCfg=()=>({key:LS.get('apikey',''),fast:S.mFast||MODELS.fast,good:S.mGood||MODELS.good});
 
 const WORD_RULES=`Word rules:
@@ -575,10 +577,14 @@ async function apiCall(prompt,{images,tier,onText,signal}){
   content.push({type:'text',text:prompt});
   let res;
   try{
-    res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':k.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:tier==='fast'?k.fast:k.good,max_tokens:tier==='fast'?4000:16000,stream:true,messages:[{role:'user',content}]})});
+    const proxy=engine==='proxy',maxT=tier==='fast'?4000:16000;
+    res=proxy
+      ?await fetch(PROXY_URL,{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({tier,max_tokens:maxT,messages:[{role:'user',content}]})})
+      :await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':k.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:tier==='fast'?k.fast:k.good,max_tokens:maxT,stream:true,messages:[{role:'user',content}]})});
   }catch(e){throw {code:e&&e.name==='AbortError'?'cancelled':'network'}}
   if(!res.ok){
     let m='';try{const j=await res.json();m=(j&&j.error&&j.error.message)||''}catch{}
+    if(engine==='proxy')throw {code:res.status===429?'rate_limited':'proxy_down',message:m};
     throw {code:res.status===401||res.status===403?'bad_key':res.status===429?'rate_limited':res.status>=500?'overloaded':/model/i.test(m)?'bad_model':'api_error',message:m};
   }
   const rd=res.body.getReader(),dec=new TextDecoder();let buf='',text='';
@@ -606,7 +612,7 @@ async function ask(prompt,{images,tier,onText,signal,json}={}){
     if(json)return sample.json(prompt,o);
     return (await sample(prompt,o)).text;
   }
-  if(engine==='key'){
+  if(engine==='key'||engine==='proxy'){
     const t=await apiCall(prompt,{images,tier,onText,signal});
     if(!json)return t;
     const v=parseJSON(t);if(v===undefined)throw {code:'invalid_json'};return v;
@@ -616,9 +622,9 @@ async function ask(prompt,{images,tier,onText,signal,json}={}){
 
 function engineAvail(){
   const m=$('#scanNote'),k=keyCfg().key;
-  if(engine!=='claude'&&engine!=='wait')engine=k?'key':'none';
+  if(engine!=='claude'&&engine!=='wait')engine=k?'key':PROXY_URL?'proxy':'none';
   $('#keyBox').hidden=engine==='claude'||engine==='wait';
-  $('#engNote').textContent=engine==='claude'?'Running inside Claude: translation uses your Claude account, so no key is needed.':engine==='wait'?'Connecting…':'Running as a standalone page: translation uses your own Claude API key.';
+  $('#engNote').textContent=engine==='claude'?'Running inside Claude: translation uses your Claude account, so no key is needed.':engine==='wait'?'Connecting…':engine==='proxy'?'Using the shared Wortfänger translator, free to use. To use your own Claude account instead, add your API key below.':'Running as a standalone page: translation uses your own Claude API key.';
   if(engine==='none'){m.hidden=false;m.innerHTML='To translate here, add your Claude API key. <button class="link" id="goKey">Open Settings</button>'}
   else if(engine==='claude'&&!imgOK){m.hidden=false;m.textContent='Photos can’t be sent from this view. Use the keyboard button to type text instead.'}
   else m.hidden=true;
@@ -673,6 +679,7 @@ function errMsg(e){
     case 'refused':return 'Claude declined to translate this one.';
     case 'session_expired':return 'Please sign in to Claude again.';
     case 'prompt_too_large':return 'That’s too much text at once. Try a shorter piece.';
+    case 'proxy_down':return 'The shared translator isn’t available right now. Try again later, or add your own API key in Settings.';
     case 'bad_key':return 'Your API key wasn’t accepted. Check it in Settings.';
     case 'bad_model':return 'A model name wasn’t recognised. Check Settings › Models.';
     case 'overloaded':return 'Claude is busy right now. Try again in a moment.';

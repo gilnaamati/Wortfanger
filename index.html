@@ -147,10 +147,11 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .prog span{display:block;height:100%;background:var(--yel)}
 .pc{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:14px;margin:4px 0 8px}
-.card{background:var(--blue);color:#fff;border-radius:20px;padding:26px 20px;min-height:44vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 7px var(--blue),inset 0 0 0 10px #fff}
-.card.mc{min-height:24vh;cursor:default}
+.card{background:var(--blue);color:#fff;border-radius:20px;padding:22px 20px;min-height:clamp(170px,30vh,300px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 7px var(--blue),inset 0 0 0 10px #fff}
+.card.mc{min-height:0;padding:18px 16px;cursor:default}
+.card.mc .qw{font-size:clamp(32px,10vw,50px)}
 .card .kick{color:#fffc}
-.qw{font-size:clamp(42px,12vw,66px);overflow-wrap:anywhere}
+.qw{font-size:clamp(38px,11vw,60px);overflow-wrap:anywhere}
 .card .means{margin:0;padding:0;list-style:none;font-size:21px}
 .card .means li+li{font-size:17px;opacity:.85}
 .bigart{background:#fff;border-radius:12px;padding:0 20px;font:700 44px/1.3 "Barlow Semi Condensed",sans-serif;margin:4px 0 0}
@@ -160,12 +161,16 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .hintctx{margin-top:8px;color:var(--mute)}
 .hintctx p{margin:0 0 8px;color:var(--ink)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
-.grade{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.grade{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.qbar{position:sticky;bottom:0;z-index:3;margin:12px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -8px 14px -10px #0004}
+.qbar>.btn{width:100%}
+.qbar .artq p{margin:0 0 6px}
+.qbar .artq+.btn{margin-top:8px}
 .grade button{min-height:58px;font-weight:700;font-size:16px;border:2px solid var(--line)}
 .g-miss{border-color:var(--bad)!important;color:var(--bad)}
 .g-ok{background:var(--good);border-color:var(--good)!important;color:var(--bg)}
-.opts{display:grid;gap:8px;margin-top:12px}
-.opt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;align-items:center;text-align:start;padding:10px 16px;border:2px solid var(--line);background:var(--bg);font-size:18px;font-weight:500;min-height:56px}
+.opts{display:grid;gap:6px;margin-top:10px}
+.opt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;align-items:center;text-align:start;padding:8px 14px;border:2px solid var(--line);background:var(--bg);font-size:17px;font-weight:500;min-height:50px}
 .opt.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 15%,var(--bg))}
 .opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--bg))}
 .od{color:var(--mute);font-size:15px}
@@ -174,7 +179,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .ab{border:2px solid currentColor;font:700 24px "Barlow Semi Condensed",sans-serif;min-height:58px;background:var(--bg)}
 .ab.right{background:color-mix(in srgb,currentColor 18%,var(--bg));box-shadow:0 0 0 3px var(--good)}
 .ab.bad{opacity:.45;text-decoration:line-through}
-.next{width:100%;margin-top:14px}
 .prep{display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 0;text-align:center}
 .resh{font-size:46px;margin:4px 0 14px}
 .stats{display:flex;gap:24px;flex-wrap:wrap;margin-bottom:14px}
@@ -927,13 +931,13 @@ function startQuiz(){
   const ids=pickSession(S.size);
   if(!ids.length){toast('Translate something first to collect words.');return}
   Q={mode:S.mode,items:shuffle(ids),i:0,res:[],graded:new Set(),retried:new Set(),ctl:null};
-  $('#qSetup').hidden=true;$('#qRun').hidden=false;window.scrollTo(0,0);
+  $('#qSetup').hidden=true;$('#qRun').hidden=false;$('#revTabs').hidden=true;window.scrollTo(0,0);
   if(Q.mode==='mc')prepMC();else showCard();
 }
 function endQuiz(early){
   if(Q&&Q.ctl)Q.ctl.abort();
   if(early&&Q&&Q.res.length){showResult();return}
-  Q=null;$('#qRun').hidden=true;$('#qSetup').hidden=false;renderSetup();
+  Q=null;$('#qRun').hidden=true;$('#qSetup').hidden=false;$('#revTabs').hidden=false;renderSetup();
 }
 async function prepMC(){
   const need=Q.items.map(id=>W.get(id)).filter(w=>w&&!w.cfs);
@@ -997,28 +1001,29 @@ function renderFlash(){
 <h2 class="qw" lang="de">${esc(w.lemma)}</h2>
 <ol class="means" id="revM" hidden>${(w.meanings||[]).map(m=>`<li>${esc(m)}</li>`).join('')}</ol>
 <div id="revA" hidden>${noun?`<p class="bigart a-${w.article}" lang="de">${w.article}</p>${w.plural?`<p class="pl" lang="de">Plural: ${esc(w.plural)}</p>`:''}`:''}</div>
-<p class="tap" id="tapHint">Tap to show the meaning</p></div>
+</div>
 ${ctx&&ctx.de?`<details class="hintctx"><summary>Show the sentence it came from</summary><p lang="de">${esc(ctx.de)}</p></details>`:''}
-<div class="grade" id="grade" hidden>${noun?'<button class="g-miss" data-g="miss">Didn’t know</button><button data-g="meaning">Meaning only</button><button class="g-ok" data-g="both">Both right</button>':'<button class="g-miss" data-g="miss">Didn’t know</button><button class="g-ok" data-g="both">Knew it</button>'}</div>`;
+<div class="qbar"><button class="btn pri" id="revBtn">Show the meaning</button>
+<div class="grade" id="grade" hidden>${noun?'<button class="g-miss" data-g="miss">Didn’t know</button><button data-g="meaning">Meaning only</button><button class="g-ok" data-g="both">Both right</button>':'<button class="g-miss" data-g="miss">Didn’t know</button><button class="g-ok" data-g="both">Knew it</button>'}</div></div>`;
   $('#card').focus({preventScroll:true});
 }
 function flashTap(){
-  const noun=isNoun(Q.w);
-  if(Q.step===0){Q.step=1;$('#revM').hidden=false;if(noun)$('#tapHint').textContent='Tap again for der, die or das';else{$('#tapHint').hidden=true;$('#grade').hidden=false}}
-  else if(Q.step===1&&noun){Q.step=2;$('#revA').hidden=false;$('#tapHint').hidden=true;$('#grade').hidden=false}
+  const noun=isNoun(Q.w),rb=$('#revBtn');
+  if(Q.step===0){Q.step=1;$('#revM').hidden=false;if(noun)rb.textContent='Show der, die or das';else{rb.hidden=true;$('#grade').hidden=false}}
+  else if(Q.step===1&&noun){Q.step=2;$('#revA').hidden=false;rb.hidden=true;$('#grade').hidden=false}
 }
 function renderMC(){
   const w=Q.w;Q.opts=buildOptions(w);
   $('#qRun').innerHTML=progHtml()+`<div class="card mc"><p class="kick">${esc(POSNAME[w.pos]||'word')} · what does it mean?</p><h2 class="qw" lang="de">${esc(w.lemma)}</h2></div>
 <div class="opts">${Q.opts.map((o,i)=>`<button class="opt" data-o="${i}"><span>${esc(o.en)}</span><span class="od" lang="de" hidden>${esc(o.de)}</span></button>`).join('')}</div>
-<div class="artq" id="artq" hidden><p>Right. Now the article:</p><div class="arts">${ARTS.map(a=>`<button class="ab a-${a}" data-a="${a}" lang="de">${a}</button>`).join('')}</div></div>
-<button class="btn pri next" id="qNext" hidden>Next</button>`;
+<div class="qbar" id="qbar" hidden><div class="artq" id="artq" hidden><p>Right. Now the article:</p><div class="arts">${ARTS.map(a=>`<button class="ab a-${a}" data-a="${a}" lang="de">${a}</button>`).join('')}</div></div>
+<button class="btn pri" id="qNext" hidden>Next</button></div>`;
 }
 function mcPick(i){
   if(Q.picked!=null)return;
   Q.picked=i;const o=Q.opts[i],w=Q.w;
   $$('.opt').forEach((b,j)=>{const x=Q.opts[j];if(x.ok)b.classList.add('ok');else if(j===i)b.classList.add('bad');b.querySelector('.od').hidden=false});
-  if(o.ok){if(isNoun(w))$('#artq').hidden=false;else finishMC('both')}
+  if(o.ok){if(isNoun(w)){$('#qbar').hidden=false;$('#artq').hidden=false}else finishMC('both')}
   else finishMC('miss',o.wid);
 }
 function mcArt(a){
@@ -1027,7 +1032,7 @@ function mcArt(a){
   $$('.ab').forEach(b=>{if(b.dataset.a===right)b.classList.add('right');else if(b.dataset.a===a)b.classList.add('bad')});
   finishMC(a===right?'both':'meaning');
 }
-function finishMC(g,confId){gradeWord(Q.w,g,confId);const n=$('#qNext');n.hidden=false;n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function finishMC(g,confId){gradeWord(Q.w,g,confId);$('#qbar').hidden=false;const n=$('#qNext');n.hidden=false;n.focus({preventScroll:true})}
 function gradeWord(w0,g,confId){
   const id=w0.id;
   if(g==='miss'&&!Q.retried.has(id)){Q.retried.add(id);Q.items.push(id)}
@@ -1073,7 +1078,7 @@ $('#qRun').addEventListener('click',e=>{
   if(b&&b.dataset.g){if(Q.lock)return;Q.lock=true;gradeWord(Q.w,b.dataset.g);Q.i++;showCard();return}
   if(b&&b.dataset.o!=null){mcPick(+b.dataset.o);return}
   if(b&&b.dataset.a){mcArt(b.dataset.a);return}
-  if(t.closest('#card')&&Q.mode==='flash')flashTap();
+  if((t.closest('#card')||(b&&b.id==='revBtn'))&&Q.mode==='flash')flashTap();
 });
 $('#qRun').addEventListener('keydown',e=>{if(Q&&Q.mode==='flash'&&e.target.id==='card'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flashTap()}});
 

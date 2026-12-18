@@ -1038,14 +1038,19 @@ function renderMC(){
 function mcPick(i){
   if(Q.picked!=null)return;
   Q.picked=i;const o=Q.opts[i],w=Q.w;
-  $$('.opt').forEach((b,j)=>{const x=Q.opts[j];if(x.ok)b.classList.add('ok');else if(j===i)b.classList.add('bad');b.querySelector('.od').hidden=false});
-  if(o.ok){if(isNoun(w)){$('#qbar').hidden=false;$('#artq').hidden=false}else finishMC('both')}
+  $$('.opt').forEach((b,j)=>{const x=Q.opts[j];if(x.ok)b.classList.add('ok');else if(j===i)b.classList.add('bad')});
+  /* The German labels carry articles, so hold them back until the article has been guessed. */
+  const askArt=o.ok&&isNoun(w);
+  if(!askArt)showDe();
+  if(askArt){$('#qbar').hidden=false;$('#artq').hidden=false}else if(o.ok)finishMC('both')
   else finishMC('miss',o.wid);
 }
+function showDe(){for(const d of $$('.opt .od'))d.hidden=false}
 function mcArt(a){
   if(Q.artPicked||Q.picked==null)return;
   Q.artPicked=a;const right=Q.w.article;
   $$('.ab').forEach(b=>{if(b.dataset.a===right)b.classList.add('right');else if(b.dataset.a===a)b.classList.add('bad')});
+  showDe();
   finishMC(a===right?'both':'meaning');
 }
 function finishMC(g,confId){gradeWord(Q.w,g,confId);$('#qbar').hidden=false;const n=$('#qNext');n.hidden=false;n.focus({preventScroll:true})}

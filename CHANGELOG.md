@@ -1,5 +1,8 @@
 # Changelog
 
+## v3.9 — 18 Dec 2026
+- Multiple choice: the German words under the answer options (which include their articles) now appear only after you guess der/die/das, so they no longer give the article away.
+
 ## v3.8 — 16 Dec 2026
 - The in-page camera now keeps only what was visible while aiming. Before, the photo included the edges of the camera frame that the full-screen preview trims off, so extra text got translated.
 

@@ -67,11 +67,30 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 .pane.en{background:var(--blue);color:#fff}
 .lab{display:flex;align-items:center;justify-content:space-between;margin:0 0 4px;font-size:14px;font-weight:600;opacity:.75}
 .lab button{min-height:36px;padding:0 10px;font-size:14px;font-weight:600;color:inherit}
-.txt p{margin:0 0 8px;font-size:21px;line-height:1.4}
+.txt p{margin:0 0 12px;font-size:21px;line-height:1.65}
 .txt p:last-child{margin:0}
-.tw{cursor:pointer;border-radius:4px}
+#enText p{line-height:1.9}
+.tw{cursor:pointer;border-radius:4px;--c:var(--ink);--p:100%}
+#deText .tw{color:color-mix(in srgb,var(--c) var(--p),var(--card))}
+.tw.a-der{--c:var(--der)}.tw.a-die{--c:var(--die)}.tw.a-das{--c:var(--das)}
 .tw.a-der,.tw.a-die,.tw.a-das{font-weight:600}
+.tw.r2{--p:88%}.tw.r3{--p:77%}.tw.r4{--p:67%}.tw.r5{--p:58%}
+.tw.mk-new,.tw.mk-few{font-weight:700}
+.tw sup,.glo sup{font-size:.62em;font-weight:800;margin-left:1px;line-height:0}
+.tw.mk-new sup{color:#d08a00}.tw.mk-few sup{color:var(--acc)}
 .tw:active,.tw.on{background:color-mix(in srgb,var(--yel) 55%,transparent)}
+.legend{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.legend b{font-weight:800}.legend .ln{color:#d08a00}.legend .lf{color:var(--acc)}
+.gl{display:inline-flex;flex-direction:column;align-items:center}
+.glo{font-size:13px;line-height:1.15;font-weight:600;color:#ffe08a;white-space:nowrap;margin-top:1px}
+.trnav{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+.trnav button{width:48px;height:44px;border:1px solid var(--line);background:var(--bg);font-size:26px;line-height:1;flex:none}
+.trnav button:disabled{opacity:.3}
+.trpos{flex:1;text-align:center;line-height:1.2}
+.trpos span{display:block;font-weight:600}
+.trpos small{color:var(--mute);font-size:13px}
+.latest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:inline-flex;align-items:center;gap:8px;padding:0 18px;min-height:48px;border-radius:999px;background:var(--yel);color:#111;font-weight:700;box-shadow:0 4px 14px #0003}
+.latest svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .polish{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--mute);margin:0 0 8px;min-height:24px}
 .polish .spin{width:14px;height:14px;border-width:2px}
 .when{text-align:center;font-size:14px;color:var(--mute)}
@@ -95,10 +114,11 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 <p class="lead">Tap the camera and photograph German text: a sign, a menu, a letter. The translation appears here.</p>
 </div>
 <p id="scanNote" class="note" hidden></p>
+<div class="trnav" id="trNav" hidden><button id="navOld" aria-label="Older translation">‹</button><div class="trpos"><span id="navWhen"></span><small id="navPos"></small></div><button id="navNew" aria-label="Newer translation">›</button></div>
 <img id="trImg" class="shot" alt="The photo that was translated" hidden>
 <div id="trStatus" class="status" hidden><span class="spin"></span><span id="trMsg">Translating…</span><button class="link" id="trStop">Stop</button></div>
 <div id="trPanes" hidden>
-<article class="pane de"><p class="lab"><span>German · tap a word</span><button data-copy="de">Copy</button></p><div class="txt" id="deText" lang="de"></div></article>
+<article class="pane de"><p class="lab"><span>German · tap a word</span><button data-copy="de">Copy</button></p><div class="txt" id="deText" lang="de"></div><p class="legend" id="deLegend" hidden></p></article>
 <article class="pane en"><p class="lab"><span>English</span><button data-copy="en">Copy</button></p><div class="txt" id="enText"></div></article>
 <p class="polish" id="trPolish" hidden></p>
 <p class="when" id="trWhen"></p>
@@ -107,7 +127,7 @@ button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12p
 
 <section id="v-rev" class="view" hidden>
 <style>
-.sub{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);padding:4px;border-radius:14px;margin-bottom:14px}
+.sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);padding:4px;border-radius:14px;margin-bottom:14px}
 .sub button{font-weight:600;border-radius:10px}
 .sub [aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px #0002}
 .wbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -187,13 +207,25 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .res .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .res .acts .btn{flex:1 1 140px;min-height:56px}
 </style>
-<div class="sub" id="revTabs"><button data-r="words">Words</button><button data-r="quiz">Quiz</button></div>
+<div class="sub" id="revTabs"><button data-r="words">Words</button><button data-r="quiz">Quiz</button><button data-r="trs">Translations</button></div>
 <div id="r-words">
 <div class="wbar"><input type="search" id="q" placeholder="Search German or English" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search words"><select id="sort" aria-label="Order"><option value="prio">Recent and weak first</option><option value="new">Newest first</option><option value="az">A to Z</option></select></div>
 <div class="seg" id="filt"><button data-f="learn">Learning <span></span></button><button data-f="known">Known <span></span></button><button data-f="all">All <span></span></button></div>
 <ol class="list" id="list"></ol>
 <p id="wEmpty" class="empty" hidden></p>
 <button class="btn" id="addBtn">Add a word by hand</button>
+</div>
+<div id="r-trs" hidden>
+<style>
+.hlist{list-style:none;margin:0;padding:0}
+.hlist li{border-bottom:1px solid var(--line)}
+.hrow{display:grid;gap:2px;width:100%;text-align:start;padding:10px 4px;border-radius:0}
+.hw{font-size:13px;font-weight:600;color:var(--mute)}
+.hde{font-size:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hen{font-size:15px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<ol class="hlist" id="hList"></ol>
+<p id="hEmpty" class="empty" hidden>No translations yet. Take a photo and it shows up here.</p>
 </div>
 <div id="r-quiz" hidden>
 <div id="qSetup">
@@ -215,6 +247,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .tog small{display:block;color:var(--mute);font-size:14px;font-weight:400}
 .sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.num{width:72px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;text-align:center;flex:none}
 .sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(20px)}
 .grp .btn{width:100%;margin-top:10px}
 .grp ul{padding-left:1.2em;margin:6px 0 0}
@@ -226,6 +259,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div class="grp"><h2>Collecting words</h2>
 <label class="tog"><span>Collect all<small>Every new word from a translation goes into your list. Off: words are only added when you tap one and choose Add.</small></span><input type="checkbox" class="sw" id="optAll"></label>
 <label class="tog"><span>Skip basic words<small>Leave out der, und, ist and other words you already know</small></span><input type="checkbox" class="sw" id="optBasic"></label>
+<label class="tog"><span>Mark rarely seen words<small>In the German text, words seen fewer times than this get a † mark. New words get *.</small></span><input type="number" id="optFew" class="num" min="1" max="99" inputmode="numeric"></label>
 </div>
 <div class="grp"><h2>Translation engine</h2>
 <p id="engNote" class="muted"></p>
@@ -243,7 +277,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <button class="btn" id="csvBtn">Copy words as CSV</button>
 <button class="btn" id="bakBtn">Copy a backup of your words</button>
 <button class="btn" id="resBtn">Restore from a backup</button>
-<button class="btn" id="clearTr">Clear the last translation</button>
+<button class="btn danger" id="clearTr">Delete all translations</button>
 </div>
 <div class="grp"><h2>How ranks move</h2><ul>
 <li>A new word starts at 1. At 5 it counts as known: hidden from the list and quizzes, with a check-up after two months.</li>
@@ -257,6 +291,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </section>
 </main>
 
+<button class="latest" id="latestPill" hidden><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.8"/></svg>Back to latest</button>
 <div class="dock" id="dock">
 <style>
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:28px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
@@ -333,7 +368,7 @@ const POSNAME={noun:'noun',verb:'verb',adj:'adjective',adv:'adverb',prep:'prepos
 const COMMON=[['der Tisch','table'],['die Tür','door'],['das Haus','house'],['der Weg','way'],['die Zeit','time'],['das Jahr','year'],['der Tag','day'],['die Stadt','city'],['das Auto','car'],['der Zug','train'],['die Straße','street'],['das Wasser','water'],['der Baum','tree'],['die Arbeit','work'],['das Geld','money'],['der Schlüssel','key'],['die Woche','week'],['das Fenster','window'],['gehen','to go'],['kommen','to come'],['machen','to make'],['sagen','to say'],['nehmen','to take'],['geben','to give'],['finden','to find'],['bleiben','to stay'],['laufen','to run'],['stehen','to stand'],['kaufen','to buy'],['warten','to wait'],['schnell','fast'],['klein','small'],['groß','big'],['alt','old'],['neu','new'],['leicht','easy'],['schwer','heavy'],['früh','early'],['spät','late'],['offen','open'],['voll','full'],['leer','empty'],['billig','cheap']];
 
 const LS={get(k,d){try{const v=localStorage.getItem('wf.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('wf.'+k,JSON.stringify(v))}catch{}}};
-const S=Object.assign({collectAll:true,skipBasic:true,mode:'flash',size:10,sort:'prio',filter:'learn',rtab:'words'},LS.get('settings',{}));
+const S=Object.assign({few:5,collectAll:true,skipBasic:true,mode:'flash',size:10,sort:'prio',filter:'learn',rtab:'words'},LS.get('settings',{}));
 const saveS=()=>LS.set('settings',S);
 
 /* ---------- helpers ---------- */
@@ -456,15 +491,15 @@ function go(v){
   unfreeze();
   view=v;
   $('#v-tr').hidden=v!=='tr';$('#v-rev').hidden=v!=='rev';$('#v-set').hidden=v!=='set';
-  $('#dock').hidden=v!=='tr';
+  updDock();
   $('#back').hidden=v==='tr';$('#toReview').hidden=v==='rev';$('#toSettings').hidden=v==='set';
   $('#ttl').textContent=v==='rev'?'Review':v==='set'?'Settings':'Wortfänger';
   window.scrollTo(0,0);refresh();
 }
-$('#back').addEventListener('click',()=>go('tr'));
+$('#back').addEventListener('click',()=>{go('tr');showScan(0)});
 $('#toReview').addEventListener('click',()=>go('rev'));
 $('#toSettings').addEventListener('click',()=>go('set'));
-function rtab(t){unfreeze();S.rtab=t;saveS();$('#r-words').hidden=t!=='words';$('#r-quiz').hidden=t!=='quiz';for(const b of $$('#revTabs button'))b.setAttribute('aria-pressed',b.dataset.r===t)}
+function rtab(t){unfreeze();S.rtab=t;saveS();$('#r-words').hidden=t!=='words';$('#r-quiz').hidden=t!=='quiz';$('#r-trs').hidden=t!=='trs';if(t==='trs')renderHist();for(const b of $$('#revTabs button'))b.setAttribute('aria-pressed',b.dataset.r===t)}
 $('#revTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rtab(b.dataset.r);window.scrollTo(0,0)}});
 
 let rq=0;
@@ -473,7 +508,8 @@ function refresh(){
   rq=requestAnimationFrame(()=>{
     rq=0;const now=Date.now(),all=[...W.values()];
     $('#tDue').textContent=all.filter(w=>(w.due||0)<=now).length||'';
-    if(view==='rev'){renderWords();if(!Q)renderSetup()}
+    if(view==='rev'){renderWords();if(!Q)renderSetup();if(S.rtab==='trs')renderHist()}
+    if(view==='tr'&&!ctl)renderTr();
     $('#storeNote').textContent=(all.length?`${all.length} word${all.length>1?'s':''} collected. `:'No words collected yet. ')+(mode==='db'?'Saved to your Claude account, so the list follows you to any device.':mode==='loading'?'Loading your saved words…':waiting?'Can’t reach your saved words yet; showing the copy on this phone.':'Saved on this phone only.');
   });
 }
@@ -527,8 +563,17 @@ const MODELS={fast:'claude-haiku-5-5',good:'claude-haiku-5-5'};
 /* Shared translation server (server/ in the repo). Used on the public page when someone has no key of their own. */
 const PROXY_URL='';
 let engine='wait',sample=null,imgOK=true,ctl=null;
-let cur=LS.get('scan',null),curImg=LS.get('scanImg',null);
-if(cur&&!Array.isArray(cur.sents))cur=null;
+/* Translation history: newest first. Text and translation are kept; only the latest photo is. */
+let hist=LS.get('hist',null);
+if(!Array.isArray(hist)){const old=LS.get('scan',null);hist=old&&Array.isArray(old.sents)&&old.sents.length?[old]:[]}
+hist=hist.filter(x=>x&&Array.isArray(x.sents)&&x.sents.length);
+let hi=0,cur=hist[0]||null,curImg=LS.get('scanImg',null),imgFor=LS.get('scanImgFor',cur?cur.id:null);
+function saveHist(){
+  if(hist.length>200)hist.length=200;
+  for(;;){try{localStorage.setItem('wf.hist',JSON.stringify(hist));return}catch{if(hist.length<=1)return;hist.pop()}}
+}
+const needsDict=x=>!x.done&&!x.sents.some(t=>t.words&&t.words.length);
+const fmtDT=t=>{const d=new Date(t),o={weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'};if(d.getFullYear()!==new Date().getFullYear())o.year='numeric';return d.toLocaleString('en-GB',o)};
 const canAsk=()=>engine==='claude'||engine==='key'||engine==='proxy';
 const keyCfg=()=>({key:LS.get('apikey',''),fast:S.mFast||MODELS.fast,good:S.mGood||MODELS.good});
 
@@ -538,6 +583,7 @@ const WORD_RULES=`Word rules:
 - article: "der", "die" or "das" for nouns, by grammatical gender; "" for plural-only nouns and for everything that is not a noun.
 - plural: for nouns, the plural with "die" (e.g. "die Bahnhöfe"); otherwise "".
 - meanings: 1 to 3 short English glosses, the sense used in this sentence first. Verbs start with "to".
+- tr: the exact word or words of your English translation ("en") of this sentence that render this German word, copied exactly as they appear there; "" if it has no counterpart there.
 - skip: true for things that are not real dictionary words: sound words and interjections (Boom, Peng, Zack, Wumm, Hä, Ach, Oh, Hmm), stretched spellings (Neeein), single letters, codes, and garbled or cut-off text. Otherwise false.
 - basic: true only for very common function words a beginner already knows: articles, personal pronouns, forms of sein, haben and werden, and words like und, oder, aber, in, mit, von, zu, nicht, ja, nein, auch, sehr, bitte. Otherwise false.
 - Keep every word in order, including repeats. Skip punctuation and pure numbers.`;
@@ -554,7 +600,7 @@ function dictPrompt(scan){
 For each sentence, in the same order: give a careful, natural English translation (improve the draft where it is wrong or clumsy, keep it where it is fine), and dictionary information for every word.
 
 Reply with only JSON in this shape:
-{"sentences":[{"n":1,"en":"Please do not smoke","words":[{"form":"Bitte","lemma":"bitte","pos":"adv","article":"","plural":"","meanings":["please"],"basic":true,"skip":false},{"form":"rauchen","lemma":"rauchen","pos":"verb","article":"","plural":"","meanings":["to smoke"],"basic":false,"skip":false}]}]}
+{"sentences":[{"n":1,"en":"Please do not smoke","words":[{"form":"Bitte","lemma":"bitte","pos":"adv","article":"","plural":"","meanings":["please"],"tr":"Please","basic":true,"skip":false},{"form":"rauchen","lemma":"rauchen","pos":"verb","article":"","plural":"","meanings":["to smoke"],"tr":"smoke","basic":false,"skip":false}]}]}
 
 ${WORD_RULES}
 
@@ -630,7 +676,7 @@ function engineAvail(){
   else m.hidden=true;
   for(const el of $$('.dock .dk:not(#typeBtn)'))el.style.visibility=engine==='claude'&&!imgOK?'hidden':'';
   dockMode();
-  if(canAsk()&&cur&&cur.sents.length&&!cur.done&&!cur.polishing)dictPass(cur);
+  if(canAsk())for(const x of hist.slice(0,3))if(needsDict(x)&&!x.polishing)dictPass(x);
 }
 $('#scanNote').addEventListener('click',e=>{if(e.target.id==='goKey'){go('set');setTimeout(()=>$('#apiKey').focus(),80)}});
 (async()=>{
@@ -717,7 +763,7 @@ async function runScan(src){
   if(!src.file&&!src.text)return;
   if(view!=='tr')go('tr');
   if(ctl)ctl.abort();
-  const c=ctl=new AbortController(),prev={cur,img:curImg};
+  const c=ctl=new AbortController(),prev={cur,hi};
   let img=null;
   if(src.file){
     const [send,small]=await Promise.all([src.ready?src.file:shrink(src.file,1600,.85),shrink(src.file,720,.72,true)]);
@@ -725,7 +771,7 @@ async function runScan(src){
     img=send||src.file;showImg(small);
   }else showImg(null);
   const scan={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),at:Date.now(),sents:[],done:false};
-  cur=scan;$('#trEmpty').hidden=true;setBusy('Reading…');renderTr();window.scrollTo(0,0);
+  cur=scan;hi=0;$('#trEmpty').hidden=true;setBusy('Reading…');updDock();renderTr();window.scrollTo(0,0);
   const input=src.text?FAST_TEXT+`\n\nThe text:\n"""\n${src.text.slice(0,8000)}\n"""`:FAST_IMG;
   let text='';
   try{
@@ -736,16 +782,17 @@ async function runScan(src){
     }});
   }catch(e){
     if(c!==ctl)return;
-    ctl=null;setBusy(null);cur=prev.cur;showImg(prev.img);renderTr();
+    ctl=null;setBusy(null);restore(prev);
     if(e&&e.code!=='cancelled')toast(errMsg(e));
     return;
   }
   if(c!==ctl)return;
   ctl=null;setBusy(null);
   scan.sents=lines(text,true);
-  if(!scan.sents.length){cur=prev.cur;showImg(prev.img);renderTr();toast('No German text found.');return}
-  curImg=$('#trImg').hidden?null:$('#trImg').src;
-  LS.set('scanImg',curImg);LS.set('scan',scan);renderTr();
+  if(!scan.sents.length){restore(prev);toast('No German text found.');return}
+  curImg=$('#trImg').hidden?null:$('#trImg').src;imgFor=curImg?scan.id:null;
+  LS.set('scanImg',curImg);LS.set('scanImgFor',imgFor);
+  hist.unshift(scan);hi=0;saveHist();renderTr();
   dictPass(scan);
 }
 async function dictPass(scan){
@@ -763,8 +810,25 @@ async function dictPass(scan){
     scan.done=true;collect(scan);
   }catch(e){scan.failed=true}
   scan.polishing=false;
-  if(cur&&cur.id===scan.id){cur=scan;LS.set('scan',scan);renderTr()}
+  saveHist();
+  if(cur&&cur.id===scan.id)renderTr();
 }
+function restore(prev){cur=prev.cur;hi=prev.hi;showImg(null);updDock();renderTr()}
+function showScan(i){
+  if(ctl||!hist.length)return;
+  hi=Math.max(0,Math.min(hist.length-1,i));cur=hist[hi];
+  showImg(null);updDock();renderTr();window.scrollTo(0,0);
+}
+function updDock(){
+  const old=view==='tr'&&hi>0&&!ctl;
+  $('#dock').hidden=view!=='tr'||old;$('#latestPill').hidden=!old;
+}
+$('#latestPill').addEventListener('click',()=>showScan(0));
+$('#navOld').addEventListener('click',()=>showScan(hi+1));
+$('#navNew').addEventListener('click',()=>showScan(hi-1));
+{let sx=0,sy=0;
+ $('#trPanes').addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY},{passive:true});
+ $('#trPanes').addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dy)<45)showScan(hi+(dx>0?1:-1))},{passive:true});}
 function showImg(src){const i=$('#trImg');if(src){i.src=src;i.hidden=false}else{i.hidden=true;i.removeAttribute('src')}i.classList.remove('big')}
 $('#trImg').addEventListener('click',e=>e.target.classList.toggle('big'));
 $('#trStop').addEventListener('click',()=>{if(ctl)ctl.abort()});
@@ -783,7 +847,7 @@ function clean(x){
   let article=String(x.article||'').toLowerCase().trim();if(!ARTS.includes(article)||pos!=='noun')article='';
   const meanings=(Array.isArray(x.meanings)?x.meanings:[x.meanings]).map(m=>String(m||'').trim().slice(0,80)).filter(Boolean).slice(0,3);
   if(!meanings.length)return null;
-  return {form:String(x.form||lemma).trim().slice(0,60),lemma,pos,article,plural:pos==='noun'?String(x.plural||'').trim().slice(0,60):'',meanings,basic:!!x.basic,skip:!!x.skip||/(\p{L})\1\1/iu.test(lemma)||!/\p{L}{2}/u.test(lemma)};
+  return {form:String(x.form||lemma).trim().slice(0,60),lemma,pos,article,plural:pos==='noun'?String(x.plural||'').trim().slice(0,60):'',meanings,tr:String(x.tr||'').trim().slice(0,60),basic:!!x.basic,skip:!!x.skip||/(\p{L})\1\1/iu.test(lemma)||!/\p{L}{2}/u.test(lemma)};
 }
 function fresh(x,ctx,now){
   return {id:x.id,lemma:x.lemma,pos:x.pos,article:x.article||'',plural:x.plural||'',meanings:x.meanings,forms:x.form?[x.form]:[],ctxs:ctx&&ctx.de?[{de:ctx.de,en:ctx.en||''}]:[],rank:1,seen:1,first:now,last:now,rev:0,due:now,streak:0,artHit:0,artMiss:0,hits:0,misses:0,conf:[],cfs:null};
@@ -795,8 +859,14 @@ function bump(w,x,ctx,now){
   return y;
 }
 /* Collect silently: every translation feeds the word list in the background. */
+const vocabWord=x=>W.has(x.id)||(!x.skip&&x.pos!=='name'&&x.pos!=='num'&&!(x.basic&&S.skipBasic));
 function collect(scan){
-  const now=Date.now(),done=new Set();
+  const now=Date.now(),done=new Set(),ps=new Map();
+  /* ps = times seen before this photo (0 = new to the list, -1 = not a vocabulary word). */
+  for(const s of scan.sents)for(const x of s.words){
+    if(!ps.has(x.id)){const w=W.get(x.id);ps.set(x.id,!vocabWord(x)?-1:w?(w.seen||1):0)}
+    x.ps=ps.get(x.id);
+  }
   for(const s of scan.sents){
     const ctx={de:s.de,en:s.en};
     for(const x of s.words){
@@ -807,28 +877,74 @@ function collect(scan){
     }
   }
 }
+const markOf=x=>x.ps===0?'new':x.ps>0&&x.ps<(S.few||5)?'few':'';
+const MARK={new:'*',few:'†'};
+function rankCls(x){
+  const w=W.get(x.id);
+  if(w)return ' r'+Math.min(5,Math.max(1,w.rank||1));
+  return x.basic?' r5':x.skip||x.pos==='name'||x.pos==='num'?' r4':'';
+}
 function deLine(s,si){
   const de=s.de||'';let out='',pos=0;
   (s.words||[]).forEach((x,wi)=>{
     const i=x.form?de.indexOf(x.form,pos):-1;if(i<0)return;
-    out+=esc(de.slice(pos,i))+`<span class="tw${isNoun(x)?' a-'+x.article:''}" role="button" data-s="${si}" data-w="${wi}">${esc(x.form)}</span>`;pos=i+x.form.length;
+    const m=markOf(x);
+    out+=esc(de.slice(pos,i))+`<span class="tw${isNoun(x)?' a-'+x.article:''}${rankCls(x)}${m?' mk-'+m:''}" role="button" data-s="${si}" data-w="${wi}">${esc(x.form)}${m?`<sup>${MARK[m]}</sup>`:''}</span>`;pos=i+x.form.length;
   });
   return out+esc(de.slice(pos));
+}
+/* English with the German original under each word that came from a new or rarely seen word. */
+function enLine(s){
+  const en=s.en||'',used=[],hits=[];
+  const isL=ch=>!!ch&&/[\p{L}\p{N}]/u.test(ch);
+  for(const x of s.words||[]){
+    const m=markOf(x);if(!m||!x.tr)continue;
+    let from=0,at=-1;
+    while((at=en.indexOf(x.tr,from))>=0){
+      const end=at+x.tr.length;
+      if(!isL(en[at-1])&&!isL(en[end])&&!used.some(([a,b])=>at<b&&end>a))break;
+      from=at+1;
+    }
+    if(at<0)continue;
+    used.push([at,at+x.tr.length]);hits.push({at,end:at+x.tr.length,x,m});
+  }
+  hits.sort((a,b)=>a.at-b.at);
+  let out='',pos=0;
+  for(const h of hits){
+    out+=esc(en.slice(pos,h.at))+`<span class="gl"><span>${esc(en.slice(h.at,h.end))}</span><span class="glo" lang="de">${esc(h.x.form)}<sup>${MARK[h.m]}</sup></span></span>`;
+    pos=h.end;
+  }
+  return out+esc(en.slice(pos));
 }
 function renderTr(){
   const has=!!(cur&&cur.sents.length),busy=!!ctl;
   $('#trEmpty').hidden=has||busy;$('#trPanes').hidden=!has;
+  const nav=$('#trNav');nav.hidden=busy||hist.length<2;
+  if(!nav.hidden){
+    $('#navWhen').textContent=fmtDT(cur.at);
+    $('#navPos').textContent=hi===0?`Latest · ${hist.length} translations`:`${hi+1} of ${hist.length}`;
+    $('#navOld').disabled=hi>=hist.length-1;$('#navNew').disabled=hi<=0;
+  }
+  updDock();
   if(!has)return;
-  if(curImg&&$('#trImg').hidden&&!busy)showImg(curImg);
+  if(!busy&&cur.id===imgFor&&curImg){if($('#trImg').hidden)showImg(curImg)}else if(!busy)showImg(null);
   $('#deText').innerHTML=cur.sents.map((s,i)=>`<p>${deLine(s,i)}</p>`).join('');
-  $('#enText').innerHTML=cur.sents.map(s=>`<p>${esc(s.en)}</p>`).join('');
+  $('#enText').innerHTML=cur.sents.map(s=>`<p>${enLine(s)}</p>`).join('');
+  const marks=new Set(cur.sents.flatMap(s=>(s.words||[]).map(markOf)).filter(Boolean)),lg=$('#deLegend');
+  lg.hidden=!marks.size;
+  lg.innerHTML=[marks.has('new')?'<b class="ln">*</b> new word':'',marks.has('few')?`<b class="lf">†</b> seen fewer than ${S.few||5} times`:''].filter(Boolean).join(' · ')+' — when this was translated';
   const p=$('#trPolish');
   if(busy){p.hidden=true}
   else if(cur.polishing){p.hidden=false;p.innerHTML='<span class="spin"></span>Polishing the translation…'}
   else if(cur.failed){p.hidden=false;p.innerHTML='Couldn’t look up the words. <button class="link" id="polRetry">Try again</button>'}
   else p.hidden=true;
-  $('#trWhen').textContent=busy?'':'Translated '+new Date(cur.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('#trWhen').textContent=busy||!nav.hidden?'':'Translated '+fmtDT(cur.at);
 }
+function renderHist(){
+  $('#hEmpty').hidden=hist.length>0;
+  $('#hList').innerHTML=hist.map((x,i)=>`<li><button class="hrow" data-h="${i}"><span class="hw">${esc(fmtDT(x.at))}${i===0?' · latest':''} · ${x.sents.length} line${x.sents.length>1?'s':''}</span><span class="hde" lang="de">${esc(x.sents[0].de)}</span><span class="hen">${esc(x.sents[0].en)}</span></button></li>`).join('');
+}
+$('#hList').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;go('tr');showScan(+b.dataset.h)});
 $('#trPolish').addEventListener('click',e=>{if(e.target.id==='polRetry'&&cur&&canAsk())dictPass(cur)});
 $('#deText').addEventListener('click',e=>{
   const t=e.target.closest('.tw');if(!t||!cur)return;
@@ -870,7 +986,14 @@ $('#resBtn').addEventListener('click',()=>{
     closeSheet();toast(n?`Restored ${n} word${n>1?'s':''}`:'Nothing new in that backup');
   });
 });
-$('#clearTr').addEventListener('click',()=>{cur=null;curImg=null;LS.set('scan',null);LS.set('scanImg',null);showImg(null);renderTr();toast('Cleared')});
+$('#optFew').value=S.few||5;
+$('#optFew').addEventListener('change',e=>{const n=Math.round(+e.target.value);S.few=n>=1&&n<=99?n:5;e.target.value=S.few;saveS();renderTr()});
+$('#clearTr').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to delete all translations';setTimeout(()=>{delete b.dataset.sure;b.textContent='Delete all translations'},4000);return}
+  delete b.dataset.sure;b.textContent='Delete all translations';
+  hist=[];hi=0;cur=null;curImg=null;imgFor=null;saveHist();LS.set('scan',null);LS.set('scanImg',null);LS.set('scanImgFor',null);showImg(null);renderTr();toast('All translations deleted. Your words are kept.');
+});
 $('#csvBtn').addEventListener('click',()=>{
   const rows=[['german','article','plural','meaning','rank','times_seen','first_seen']].concat([...W.values()].sort((a,b)=>a.lemma.localeCompare(b.lemma,'de')).map(w=>[w.lemma,w.article,w.plural,(w.meanings||[]).join('; '),w.rank,w.seen,fmtDate(w.first)]));
   const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');

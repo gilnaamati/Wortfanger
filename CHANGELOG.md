@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.0 — 23 Dec 2026
+- Translation history: every translation is kept (text and translation; only the latest photo). Step through them with ‹ › at the top or by swiping left and right. Older translations hide the camera and show a "Back to latest" button instead.
+- Review › Translations: all translations, newest first, with date and time. Tap one to open it.
+- German text: words that were new to your list when translated are bold with *, words seen fewer than 5 times are bold with † (the number is set in Settings). Words are slightly lighter the higher you've ranked them, from rank 1 (darkest) to 5 (lightest).
+- English text: more space between lines, and under each word translated from a * or † word, the German original with its mark.
+- Settings: "Delete all translations" (your words are kept) replaces "Clear the last translation".
+
 ## v3.9 — 18 Dec 2026
 - Multiple choice: the German words under the answer options (which include their articles) now appear only after you guess der/die/das, so they no longer give the article away.
 

@@ -7,6 +7,8 @@ A German camera translator for the iPhone that quietly builds a vocabulary list 
 ## What it does
 
 - **Translate:** photograph German text (a sign, a menu, a letter). The German and the English appear line by line as they are read. A careful second pass then polishes the English.
+- **History:** every translation is kept as text (only the latest photo). Step through them with ‹ ›, or open any from Review › Translations.
+- **Marks:** in the German, * marks words that were new to you, † words seen fewer than 5 times (adjustable); better-known words are printed slightly lighter. The English shows the German original under words from marked ones.
 - **Collect:** every word from each translation goes into your list in the background, saved as its dictionary form with der/die/das and the plural. The setting is "Collect all" and it is on by default. Basic words like *der*, *und* and *ist* are skipped unless you switch that off.
 - **Review:** the word list is ordered by recency and rank (1 = new, 5 = known and hidden). Tap a word for its meanings, the sentence you saw it in and its rank.
 - **Quiz:** flashcards (tap once for the meaning, again for der/die/das) or multiple choice (5 easily confused meanings, then the article).

@@ -1,5 +1,9 @@
 # Changelog
 
+## v4.2 — 25 Dec 2026
+- Pause a quiz round: tap Pause (or go to another screen) to go back to translating. Back in Review › Quiz, choose "Continue this round" or "Start a new round". A paused round survives closing the app.
+- Rounds now go in passes: every word once in random order, then the words not yet right twice in a row, again in a new random order, until none are left.
+
 ## v4.1 — 25 Dec 2026
 - Quizzes keep going until every word has been answered right twice in a row (meaning and der/die/das). Words you've got twice in a row leave the round; the others keep coming back, sooner after a mistake. Two dots show your current run on each card.
 - New ranking after a round, by mistakes on that word: none, +1 (a word at 1 goes to 3); one, rank 2; two or more, rank 1. Ending a round early still applies this to words you made mistakes on.

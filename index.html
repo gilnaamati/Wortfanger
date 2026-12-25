@@ -160,6 +160,9 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 #addBtn{width:100%;margin-top:18px}
 .qh{font-size:40px;margin:4px 0 6px}
 .modes{flex-direction:column;margin:14px 0}
+.resume{background:var(--card);border-left:4px solid var(--yel);border-radius:12px;padding:12px 14px;margin:10px 0 16px}
+.resume p{margin:0 0 10px;font-weight:600}.resume .btn{width:100%}
+.pc .acts2{display:flex;gap:2px}
 .modes button{border-radius:14px;text-align:start;padding:12px 16px;display:block}
 .modes small{display:block;font-weight:400;font-size:14px;opacity:.8}
 .sizes{align-items:center;margin-bottom:18px}
@@ -233,6 +236,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div id="r-quiz" hidden>
 <div id="qSetup">
 <h2 class="qh">Quiz</h2>
+<div class="resume" id="qResume" hidden><p id="qResumeTxt"></p><button class="btn pri" id="qCont">Continue this round</button></div>
 <p id="qStats" class="muted"></p>
 <div class="seg modes" id="qMode"><button data-m="flash">Flashcards<small>Tap once for the meaning, again for der, die or das</small></button><button data-m="mc">Multiple choice<small>Pick from 5 meanings, then the article</small></button></div>
 <div class="seg sizes" id="qSize"><span class="muted">Words per round</span><button data-n="10">10</button><button data-n="12">12</button><button data-n="15">15</button><button data-n="18">18</button><button data-n="20">20</button><button data-n="50">50</button></div>
@@ -285,7 +289,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div class="grp"><h2>How ranks move</h2><ul>
 <li>A new word starts at 1. At 5 it counts as known: hidden from the list and quizzes, with a check-up after two months.</li>
 <li>The list puts low-ranked, recently seen words first. Seeing a word again in a photo counts as recent.</li>
-<li>A quiz keeps going until you get every word right twice in a row, meaning and der/die/das both. A word you’ve got twice in a row leaves the round; the rest keep coming back.</li>
+<li>A quiz goes through its words in passes, each in a new random order. A word you’ve got right twice in a row (meaning and der/die/das) leaves the round; the rest come back in the next pass until you do.</li>
+<li>You can pause a round (Pause, or go to another screen) and continue it later, even after closing the app.</li>
 <li>Its rank is then set by how many mistakes you made on it in that round: none, +1 (a word at 1 jumps to 3); one mistake, rank 2; two or more, rank 1.</li>
 <li>If you end a round early, words you made mistakes on still get rank 2 or 1; untouched ones keep their rank.</li>
 <li>Words come back after: rank 1 in 10 minutes, 2 in a day, 3 in 3 days, 4 in a week. Due words are quizzed first.</li>
@@ -492,7 +497,7 @@ async function initStore(){
 /* ---------- screens ---------- */
 let view='tr';
 function go(v){
-  unfreeze();
+  unfreeze();if(v!=='rev')pauseQuiz();
   view=v;
   $('#v-tr').hidden=v!=='tr';$('#v-rev').hidden=v!=='rev';$('#v-set').hidden=v!=='set';
   updDock();
@@ -503,7 +508,7 @@ function go(v){
 $('#back').addEventListener('click',()=>{go('tr');showScan(0)});
 $('#toReview').addEventListener('click',()=>go('rev'));
 $('#toSettings').addEventListener('click',()=>go('set'));
-function rtab(t){unfreeze();S.rtab=t;saveS();$('#r-words').hidden=t!=='words';$('#r-quiz').hidden=t!=='quiz';$('#r-trs').hidden=t!=='trs';if(t==='trs')renderHist();for(const b of $$('#revTabs button'))b.setAttribute('aria-pressed',b.dataset.r===t)}
+function rtab(t){unfreeze();if(t!=='quiz')pauseQuiz();S.rtab=t;saveS();$('#r-words').hidden=t!=='words';$('#r-quiz').hidden=t!=='quiz';$('#r-trs').hidden=t!=='trs';if(t==='trs')renderHist();for(const b of $$('#revTabs button'))b.setAttribute('aria-pressed',b.dataset.r===t)}
 $('#revTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rtab(b.dataset.r);window.scrollTo(0,0)}});
 
 let rq=0;
@@ -512,7 +517,7 @@ function refresh(){
   rq=requestAnimationFrame(()=>{
     rq=0;const now=Date.now(),all=[...W.values()];
     $('#tDue').textContent=all.filter(w=>(w.due||0)<=now).length||'';
-    if(view==='rev'){renderWords();if(!Q)renderSetup();if(S.rtab==='trs')renderHist()}
+    if(view==='rev'){renderWords();if(!Q||Q.paused)renderSetup();if(S.rtab==='trs')renderHist()}
     if(view==='tr'&&!ctl)renderTr();
     $('#storeNote').textContent=(all.length?`${all.length} word${all.length>1?'s':''} collected. `:'No words collected yet. ')+(mode==='db'?'Saved to your Claude account, so the list follows you to any device.':mode==='loading'?'Loading your saved words…':waiting?'Can’t reach your saved words yet; showing the copy on this phone.':'Saved on this phone only.');
   });
@@ -1059,7 +1064,12 @@ function renderSetup(){
   for(const b of $$('#qMode button'))b.setAttribute('aria-pressed',b.dataset.m===S.mode);
   for(const b of $$('#qSize button'))b.setAttribute('aria-pressed',+b.dataset.n===S.size);
   $('#qGo').disabled=!all.length;
+  const live=!!(Q&&Q.paused);
+  $('#qResume').hidden=!live;$('#qGo').textContent=live?'Start a new round':'Start';
+  $('#qGo').classList.toggle('pri',!live);$('#qGo').classList.toggle('btn',true);
+  if(live){const d=Q.res.filter(r=>!r.partial).length;$('#qResumeTxt').textContent=`Round in progress: ${d} of ${Q.items.length} learned, pass ${Q.pass||1} · ${Q.mode==='mc'?'multiple choice':'flashcards'}`}
 }
+$('#qCont').addEventListener('click',resumeQuiz);
 $('#qMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;saveS();renderSetup()});
 $('#qSize').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.size=+b.dataset.n;saveS();renderSetup()});
 $('#qGo').addEventListener('click',startQuiz);
@@ -1070,12 +1080,28 @@ function pickSession(n){
   const rest=all.filter(w=>(w.due||0)>now&&w.rank<5).sort(by);
   return [...due,...rest].slice(0,n).map(w=>w.id);
 }
+/* A round in progress survives leaving the quiz and closing the app. */
+function saveQ(){if(!Q){LS.set('quiz',null);return}const {mode,items,queue,st,res,pass,cur,answered,last}=Q;LS.set('quiz',{mode,items,queue,st,res,pass,cur,answered,last})}
+{const sq=LS.get('quiz',null);if(sq&&Array.isArray(sq.items)&&sq.items.length&&sq.st)Q={...sq,paused:true,ctl:null}}
+function pauseQuiz(){
+  if(!Q||Q.paused||!$('#qRun').innerHTML)return;
+  Q.paused=true;saveQ();
+  $('#qRun').hidden=true;$('#qSetup').hidden=false;$('#revTabs').hidden=false;renderSetup();
+}
+function resumeQuiz(){
+  if(!Q)return;
+  Q.paused=false;
+  $('#qSetup').hidden=true;$('#qRun').hidden=false;$('#revTabs').hidden=true;window.scrollTo(0,0);
+  if(Q.cur&&!Q.answered&&!(Q.st[Q.cur]&&Q.st[Q.cur].done))Q.queue.unshift(Q.cur);
+  showCard();
+}
 function startQuiz(){
+  if(Q){for(const id of Q.items){const x=Q.st[id];if(x&&!x.done&&x.miss>0)settle(id,true)}Q=null;saveQ()}
   const ids=pickSession(S.size);
   if(!ids.length){toast('Translate something first to collect words.');return}
   const items=shuffle(ids),st={};
   for(const id of items)st[id]={streak:0,miss:0,n:0,done:false};
-  Q={mode:S.mode,items,queue:[...items],st,res:[],last:null,ctl:null};
+  Q={mode:S.mode,items,queue:[...items],st,res:[],pass:1,cur:null,answered:false,last:null,ctl:null};
   $('#qSetup').hidden=true;$('#qRun').hidden=false;$('#revTabs').hidden=true;window.scrollTo(0,0);
   if(Q.mode==='mc')prepMC();else showCard();
 }
@@ -1094,7 +1120,7 @@ function endQuiz(early){
     for(const id of Q.items){const st=Q.st[id];if(!st.done&&st.miss>0)settle(id,true)}
     if(Q.res.length||Object.values(Q.st).some(x=>x.n)){showResult();return}
   }
-  Q=null;$('#qRun').hidden=true;$('#qSetup').hidden=false;$('#revTabs').hidden=false;renderSetup();
+  Q=null;saveQ();$('#qRun').innerHTML='';$('#qRun').hidden=true;$('#qSetup').hidden=false;$('#revTabs').hidden=false;renderSetup();
 }
 async function prepMC(){
   const need=Q.items.map(id=>W.get(id)).filter(w=>w&&!w.cfs);
@@ -1144,14 +1170,21 @@ function buildOptions(w){
 }
 function progHtml(){
   const done=Q.res.filter(r=>!r.partial).length,tot=Q.items.length,st=Q.st[Q.w.id];
-  return `<div class="prog"><span style="width:${Math.round(done/tot*100)}%"></span></div><p class="pc"><span>${done} of ${tot} learned · <span class="inrow" aria-label="${st.streak} of 2 right in a row">${[0,1].map(i=>`<i class="${i<st.streak?'on':''}"></i>`).join('')}</span></span><button class="link" id="qEnd">End round</button></p>`;
+  return `<div class="prog"><span style="width:${Math.round(done/tot*100)}%"></span></div><p class="pc"><span>Pass ${Q.pass||1} · ${done} of ${tot} learned · <span class="inrow" aria-label="${st.streak} of 2 right in a row">${[0,1].map(i=>`<i class="${i<st.streak?'on':''}"></i>`).join('')}</span></span><span class="acts2"><button class="link" id="qPause">Pause</button><button class="link" id="qEnd">End</button></span></p>`;
 }
 function showCard(){
   if(!Q)return;
   let id;
-  while((id=Q.queue.shift())!==undefined){if(W.get(id)&&!Q.st[id].done)break}
-  if(id===undefined){showResult();return}
-  Q.w=W.get(id);Q.step=0;Q.picked=null;Q.artPicked=null;Q.lock=false;
+  for(;;){
+    while((id=Q.queue.shift())!==undefined){if(W.get(id)&&!Q.st[id].done)break}
+    if(id!==undefined)break;
+    const rest=Q.items.filter(x=>W.get(x)&&!Q.st[x].done);
+    if(!rest.length){showResult();return}
+    /* Next pass: the words not yet right twice in a row, in a new random order. */
+    Q.pass=(Q.pass||1)+1;Q.queue=shuffle(rest);
+    if(Q.queue.length>1&&Q.queue[0]===Q.last)Q.queue.push(Q.queue.shift());
+  }
+  Q.w=W.get(id);Q.cur=id;Q.last=id;Q.answered=false;Q.step=0;Q.picked=null;Q.artPicked=null;Q.lock=false;saveQ();
   if(Q.mode==='flash')renderFlash();else renderMC();
 }
 function renderFlash(){
@@ -1205,11 +1238,11 @@ function gradeWord(w0,g,confId){
   if(confId&&confId!==id)x.conf=[confId,...(x.conf||[]).filter(c=>c!==confId)].slice(0,8);
   if(g==='miss')x.misses=(x.misses||0)+1;
   else{x.hits=(x.hits||0)+1;if(g==='meaning')x.artMiss=(x.artMiss||0)+1;else if(isNoun(x))x.artHit=(x.artHit||0)+1}
-  put(x);
+  put(x);Q.answered=true;
   if(ok)st.streak++;else{st.streak=0;st.miss++}
-  if(st.streak>=2){settle(id);return}
+  if(st.streak>=2)settle(id);
+  saveQ();
   /* Not learned yet: bring it back a few cards later (sooner after a mistake). */
-  Q.queue.splice(Math.min(Q.queue.length,ok?3:2),0,id);
 }
 function showResult(){
   const r=[...Q.res],tot=Q.items.length,learned=r.filter(x=>!x.partial).length;
@@ -1217,7 +1250,7 @@ function showResult(){
   const up=r.filter(x=>x.after>x.before).length,down=r.filter(x=>x.after<x.before).length;
   const work=r.filter(x=>x.miss>0).sort((a,b)=>b.miss-a.miss);
   const early=learned<tot;
-  Q=null;
+  Q=null;saveQ();
   $('#qRun').innerHTML=`<div class="res"><p class="kick">${early?'Round ended':'Round done'}</p><h2 class="resh">${learned} of ${tot} learned</h2>
 <div class="stats"><p><b>${clean}</b>no mistakes</p><p><b>${answers}</b>answers</p><p><b>${up}</b>moved up</p><p><b>${down}</b>moved down</p></div>
 ${work.length?`<h3>To work on</h3><ul class="list">${work.map(x=>{const w=W.get(x.id);if(!w)return'';return `<li><button class="row" data-id="${esc(w.id)}"><span class="rw" lang="de">${isNoun(w)?`<span class="art a-${w.article}">${w.article}</span>`:''}<span class="lem${isNoun(w)?' a-'+w.article:''}">${esc(w.lemma)}</span></span><span class="mean">${x.miss} mistake${x.miss>1?'s':''} · rank ${x.before} → ${x.after} · ${esc(gloss(w))}</span></button></li>`}).join('')}</ul>`:''}
@@ -1232,6 +1265,7 @@ $('#qRun').addEventListener('click',e=>{
   if(b&&b.id==='qBack'){endQuiz();return}
   if(!Q)return;
   if(b&&b.id==='qEnd'){endQuiz(true);return}
+  if(b&&b.id==='qPause'){go('tr');showScan(0);return}
   if(b&&b.id==='qSkipPrep'){if(Q.ctl)Q.ctl.abort();return}
   if(b&&b.id==='qNext'){showCard();window.scrollTo(0,0);return}
   if(b&&b.dataset.g){if(Q.lock)return;Q.lock=true;gradeWord(Q.w,b.dataset.g);showCard();window.scrollTo(0,0);return}

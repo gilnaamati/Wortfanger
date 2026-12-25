@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.1 — 25 Dec 2026
+- Quizzes keep going until every word has been answered right twice in a row (meaning and der/die/das). Words you've got twice in a row leave the round; the others keep coming back, sooner after a mistake. Two dots show your current run on each card.
+- New ranking after a round, by mistakes on that word: none, +1 (a word at 1 goes to 3); one, rank 2; two or more, rank 1. Ending a round early still applies this to words you made mistakes on.
+- Round sizes 10, 12, 15, 18, 20 and 50.
+- The end-of-round screen shows words learned, words with no mistakes, and each word you missed with its mistake count and new rank.
+
 ## v4.0 — 23 Dec 2026
 - Translation history: every translation is kept (text and translation; only the latest photo). Step through them with ‹ › at the top or by swiping left and right. Older translations hide the camera and show a "Back to latest" button instead.
 - Review › Translations: all translations, newest first, with date and time. Tap one to open it.

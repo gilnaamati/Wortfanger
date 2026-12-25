@@ -264,7 +264,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .fld input{display:block;width:100%;margin-top:4px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;font-weight:400}
 </style>
 <div class="grp"><h2>Collecting words</h2>
-<label class="tog"><span>Collect all<small>Every new word from a translation goes into your list. Off: words are only added when you tap one and choose Add.</small></span><input type="checkbox" class="sw" id="optAll"></label>
+<label class="tog"><span>Collect all<small>Every new word from a translation goes into your list. Off: words are only added when you tap one and choose Add. Turning it on adds the words your earlier translations skipped.</small></span><input type="checkbox" class="sw" id="optAll"></label>
 <label class="tog"><span>Skip basic words<small>Leave out der, und, ist and other words you already know</small></span><input type="checkbox" class="sw" id="optBasic"></label>
 <label class="tog"><span>Mark rarely seen words<small>In the German text, words seen fewer times than this get a † mark. New words get *.</small></span><input type="number" id="optFew" class="num" min="1" max="99" inputmode="numeric"></label>
 </div>
@@ -456,12 +456,16 @@ function flush(id){
 }
 function put(w){
   const x={...w,upd:Date.now()};
+  if(removed.delete(x.id))saveRemoved();
   if(mode==='db')delete x._local;else x._local=true;
   W.set(x.id,x);cacheSoon();
   if(mode==='db'){const b={...x};delete b.id;latest.set(x.id,b);flush(x.id)}
   refresh();
 }
-function del(id){W.delete(id);cacheSoon();if(mode==='db'){latest.set(id,null);flush(id)}refresh()}
+/* Words you removed yourself, so catching up on old translations doesn't bring them back. */
+const removed=new Set(LS.get('removed',[]));
+const saveRemoved=()=>LS.set('removed',[...removed].slice(-2000));
+function del(id){removed.add(id);saveRemoved();W.delete(id);cacheSoon();if(mode==='db'){latest.set(id,null);flush(id)}refresh()}
 async function initStore(){
   const C=window.claude;
   if(!C){mode='local';refresh();return}
@@ -970,8 +974,26 @@ $('#trPanes').addEventListener('click',e=>{
 
 /* ---------- settings ---------- */
 $('#optAll').checked=S.collectAll;$('#optBasic').checked=S.skipBasic;
-$('#optAll').addEventListener('change',e=>{S.collectAll=e.target.checked;saveS()});
-$('#optBasic').addEventListener('change',e=>{S.skipBasic=e.target.checked;saveS()});
+$('#optAll').addEventListener('change',e=>{S.collectAll=e.target.checked;saveS();if(S.collectAll)catchUp()});
+$('#optBasic').addEventListener('change',e=>{S.skipBasic=e.target.checked;saveS();if(!S.skipBasic&&S.collectAll)catchUp()});
+/* After collecting more widely, add the words earlier translations skipped (not ones you removed yourself). */
+function catchUp(){
+  const found=new Map();
+  for(const sc of [...hist].reverse()){
+    const here=new Set();
+    for(const s of sc.sents)for(const x of s.words||[]){
+      if(!x.id||here.has(x.id)||W.has(x.id)||removed.has(x.id))continue;
+      if(x.skip||x.pos==='name'||x.pos==='num'||(x.basic&&S.skipBasic)||!Array.isArray(x.meanings)||!x.meanings.length)continue;
+      here.add(x.id);
+      const f=found.get(x.id),ctx=s.de?{de:s.de,en:s.en||''}:null;
+      if(f){f.n++;f.last=sc.at;if(ctx&&f.ctxs.length<3&&!f.ctxs.some(c=>c.de===ctx.de))f.ctxs.unshift(ctx);if(x.form&&!f.forms.includes(x.form))f.forms.unshift(x.form)}
+      else found.set(x.id,{x,first:sc.at,last:sc.at,n:1,ctxs:ctx?[ctx]:[],forms:x.form?[x.form]:[]});
+    }
+  }
+  const now=Date.now();
+  for(const f of found.values())put({...fresh(f.x,{},now),first:f.first,last:f.last,seen:f.n,ctxs:f.ctxs,forms:f.forms.slice(0,6)});
+  toast(found.size?`Added ${found.size} word${found.size>1?'s':''} from earlier translations`:'No skipped words in earlier translations');
+}
 $('#apiKey').value=LS.get('apikey','');
 $('#mFast').value=S.mFast||MODELS.fast;$('#mGood').value=S.mGood||MODELS.good;
 $('#apiKey').addEventListener('change',e=>{LS.set('apikey',e.target.value.trim());engineAvail();if(e.target.value.trim())toast('Key saved on this phone')});

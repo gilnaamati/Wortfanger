@@ -1,5 +1,8 @@
 # Changelog
 
+## v4.3 — 25 Dec 2026
+- Turning on "Collect all", or turning off "Skip basic words", now goes back through your earlier translations and adds the words they skipped, with how often and when you saw them. Words you removed yourself are not brought back.
+
 ## v4.2 — 25 Dec 2026
 - Pause a quiz round: tap Pause (or go to another screen) to go back to translating. Back in Review › Quiz, choose "Continue this round" or "Start a new round". A paused round survives closing the app.
 - Rounds now go in passes: every word once in random order, then the words not yet right twice in a row, again in a new random order, until none are left.
